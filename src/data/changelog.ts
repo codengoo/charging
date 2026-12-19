@@ -11,6 +11,24 @@ export interface ChangelogEntry {
 /** Lịch sử phiên bản. Mục mới nhất để đầu mảng. Giữ đồng bộ với CHANGELOG.md. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.21.0',
+    date: '2026-12-19',
+    title: 'Trạm dự phòng',
+    changes: [
+      "Mỗi điểm dừng trong kế hoạch sạc kèm 2 trạm dự phòng gần đó, phòng khi tới nơi hết cổng trống — ghi rõ cách trạm chính bao xa, số cổng DC, công suất và % pin khi tới.",
+      "Bấm Đổi làm điểm dừng để chọn trạm dự phòng, kế hoạch phía sau tự tính lại; nút Về kế hoạch đề xuất để quay lại.",
+      "Chia sẻ kế hoạch: gửi danh sách điểm dừng kèm trạm dự phòng, mỗi trạm một link chỉ đường Google Maps.",
+      "Trạm dự phòng hiện mờ trên bản đồ; chi tiết các trạm trong kế hoạch được lưu sẵn để mất sóng vẫn mở được.",
+    ],
+    titleEn: 'Backup stations',
+    changesEn: [
+      "Every stop in the charging plan comes with 2 nearby backup stations in case it's full when you arrive — with distance from the main stop, DC ports, power and battery % on arrival.",
+      "Tap Make it the stop to switch to a backup; the rest of the plan is recomputed. Back to suggested plan undoes it.",
+      "Share plan: send the list of stops with their backups, each with a Google Maps directions link.",
+      "Backup stations show faded on the map; details of every station in the plan are saved so they open without signal.",
+    ],
+  },
+  {
     version: '0.20.0',
     date: '2026-11-24',
     title: 'Vệ tinh, thời tiết dọc đường & về Nhà',

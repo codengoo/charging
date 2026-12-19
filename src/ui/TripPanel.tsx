@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Drawer as DrawerPrimitive } from 'vaul'
-import { ChevronDown, ChevronUp, ClipboardPaste, ExternalLink, History, Loader2, Route, X, Zap } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, ClipboardPaste, ExternalLink, History, Loader2, Navigation, RotateCcw, Route, Share2, X, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
@@ -9,15 +9,19 @@ import type { RouteHits } from '../data/routeCorridor'
 import type { TripState } from '../data/useTrip'
 import { TRIP_RADII, type TripRadius } from '../data/tripTypes'
 import type { Station, StationPower } from '../data/types'
-import { KW_BANDS, KW_BAND_LABEL, kwActive, tierOf, type KwBand } from '../data/stations'
+import { FAST_KW, KW_BANDS, KW_BAND_LABEL, kwActive, tierOf, type KwBand } from '../data/stations'
 import { TIER_COLORS } from '../map/pins'
 import { pick } from '../i18n'
 import { arrivalPct, avgKmh, driveKwh, type ArrivalEstimate, type BatteryReading } from '../data/battery'
 import type { Vehicle } from '../data/vehicles'
 import { BatteryControl, DANGER_PCT, fmtRange, pctOf, pctTone } from './BatteryControl'
-import { PLAN_MIN_DC_KW, passByKm, type ChargePlan } from '../data/chargePlan'
+import { PLAN_MIN_DC_KW, passByKm, type ChargePlan, type PlanStop } from '../data/chargePlan'
 import { chargeCost, fmtVnd, tripCosts } from '../data/cost'
 import { planMapsLink } from '../data/planLink'
+import { fastPortsOf } from '../data/planBackups'
+import { planShareText } from '../data/planShare'
+import { directionsLink } from '../lib/mapsLink'
+import { useFlash } from './useQrCanvas'
 import { nextFiveMinutes, planTimeline } from '../data/eta'
 import type { RecentTrip } from '../data/recentTrips'
 import type { RouteSummary } from '../app/useTripPlan'
@@ -95,6 +99,21 @@ const L = pick({
     removeTrip: (t: string) => `Bỏ ${t} khỏi danh sách`,
     arriveAt: (t: string) => `tới nơi ~${t}`,
     nextDay: ' (hôm sau)',
+    backups: (n: number) => `${n} trạm dự phòng`,
+    backupsAria: (stop: number) => `Trạm dự phòng cho điểm dừng ${stop}`,
+    backupsHide: 'Ẩn trạm dự phòng',
+    noBackup: 'Không có trạm dự phòng trong tầm',
+    backupWhere: (delta: number, crow: string) =>
+      `${delta === 0 ? 'ngang trạm chính' : delta > 0 ? `sau ${delta} km` : `trước ${-delta} km`} · cách trạm chính ${crow}`,
+    backupPorts: (n: number, kw: string) => `${n} cổng DC · ${kw} kW`,
+    backupArrive: (r: string) => `tới ${r}`,
+    promote: 'Đổi làm điểm dừng',
+    promoteAria: (name: string) => `Đổi ${name} làm điểm dừng và tính lại kế hoạch`,
+    directions: 'Chỉ đường',
+    pinned: 'Kế hoạch theo trạm bạn đã đổi.',
+    resetPlan: 'Về kế hoạch đề xuất',
+    sharePlan: 'Chia sẻ kế hoạch',
+    shareCopied: 'Đã chép kế hoạch',
   },
   en: {
     title: 'Along route',
@@ -158,6 +177,21 @@ const L = pick({
     removeTrip: (t: string) => `Remove ${t} from the list`,
     arriveAt: (t: string) => `arrive ~${t}`,
     nextDay: ' (next day)',
+    backups: (n: number) => `${n} backup ${n === 1 ? 'station' : 'stations'}`,
+    backupsAria: (stop: number) => `Backup stations for stop ${stop}`,
+    backupsHide: 'Hide backup stations',
+    noBackup: 'No backup station within range',
+    backupWhere: (delta: number, crow: string) =>
+      `${delta === 0 ? 'level with the main stop' : delta > 0 ? `${delta} km after` : `${-delta} km before`} · ${crow} from the main stop`,
+    backupPorts: (n: number, kw: string) => `${n} DC ${n === 1 ? 'port' : 'ports'} · ${kw} kW`,
+    backupArrive: (r: string) => `arrive ${r}`,
+    promote: 'Make it the stop',
+    promoteAria: (name: string) => `Make ${name} the stop and recompute the plan`,
+    directions: 'Directions',
+    pinned: 'Plan follows the stations you switched to.',
+    resetPlan: 'Back to suggested plan',
+    sharePlan: 'Share plan',
+    shareCopied: 'Plan copied',
   },
 })
 
@@ -207,6 +241,13 @@ interface Props {
   planOn: boolean
   plan: ChargePlan | null
   onTogglePlan: () => void
+  /** Kế hoạch đang theo trạm dự phòng người dùng đã đổi làm điểm dừng. */
+  planPinned: boolean
+  /** Đổi trạm dự phòng `stationId` của điểm dừng `stopIdx` thành điểm dừng, tính lại phần sau. */
+  onPromote: (stopIdx: number, stationId: string) => void
+  onResetPlan: () => void
+  /** "Hà Nội → Vinh" — tiêu đề đoạn chia sẻ kế hoạch. */
+  tripLabel: string
   /** Hành trình mở gần đây — hiện khi chưa có tuyến, bấm là mở lại. */
   recentTrips: RecentTrip[]
   onRemoveTrip: (link: string) => void
@@ -217,7 +258,7 @@ interface Props {
  * tuyến, và bảng chi tiết trạm mở đè lên được. Điện thoại: dải dưới đáy, bấm tay cầm để thu/mở.
  * Màn rộng: thẻ nổi góc trái.
  */
-export function TripPanel({ visible, trip: tripNow, hits: hitsNow, power, stationOpen, onOpen, onRadius, routeTotals, routeSummaries, onSelectRoute, onAvoid, kwBands, onKwBands, onPick, places, onRouteTo, onManagePlaces, onClose, vehicle, climate, reservePct, pricePerKwh, fuelPer100, fuelPrice, climb, elevation, battery, batteryStale, onBattery, planOn, plan, onTogglePlan, recentTrips, onRemoveTrip }: Props) {
+export function TripPanel({ visible, trip: tripNow, hits: hitsNow, power, stationOpen, onOpen, onRadius, routeTotals, routeSummaries, onSelectRoute, onAvoid, kwBands, onKwBands, onPick, places, onRouteTo, onManagePlaces, onClose, vehicle, climate, reservePct, pricePerKwh, fuelPer100, fuelPrice, climb, elevation, battery, batteryStale, onBattery, planOn, plan, onTogglePlan, planPinned, onPromote, onResetPlan, tripLabel, recentTrips, onRemoveTrip }: Props) {
   // Đóng xong App xoá hành trình ngay; giữ bản lúc còn mở để bảng không chớp sang trạng thái trống
   // trong lúc trượt xuống.
   const last = useRef({ trip: tripNow, hits: hitsNow })
@@ -479,6 +520,11 @@ export function TripPanel({ visible, trip: tripNow, hits: hitsNow, power, statio
               climb={climb}
               elevation={elevation}
               onPick={onPick}
+              power={power}
+              pinned={planPinned}
+              onPromote={onPromote}
+              onReset={onResetPlan}
+              tripLabel={tripLabel}
             />
           )}
 
@@ -672,6 +718,11 @@ function PlanView({
   climb,
   elevation,
   onPick,
+  power,
+  pinned,
+  onPromote,
+  onReset,
+  tripLabel,
 }: {
   plan: ChargePlan
   reservePct: number
@@ -683,6 +734,11 @@ function PlanView({
   climb?: (fromKm: number, toKm: number) => number
   elevation: { up: number; down: number } | null
   onPick: (st: Station) => void
+  power: Map<string, StationPower> | null
+  pinned: boolean
+  onPromote: (stopIdx: number, stationId: string) => void
+  onReset: () => void
+  tripLabel: string
 }) {
   const { pricePerKwh } = prices
   // Tiền sạc mỗi điểm dừng: từ % khi tới (giữa khoảng ước tính) lên mức sạc tới.
@@ -705,6 +761,25 @@ function PlanView({
         )
       : null
   const meters = (m: number) => (Math.round(m / 10) * 10).toLocaleString(LOCALE)
+  // Chia sẻ kế hoạch: điểm dừng + trạm dự phòng, mỗi trạm một link chỉ đường. Không có Web Share → chép.
+  const copiedHint = useFlash()
+  const sharePlan = async () => {
+    const text = planShareText(plan, tripLabel, mapsUrl, (id) => fastPortsOf(power?.get(id)))
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: L.sharePlan, text })
+      } catch {
+        // Người dùng huỷ bảng chia sẻ — không phải lỗi.
+      }
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(text)
+      copiedHint.flash()
+    } catch {
+      // bỏ qua
+    }
+  }
   // Giờ theo đồng hồ: chọn giờ đi (mặc định bây giờ, làm tròn lên 5 phút), không lưu lại.
   const [departMs, setDepartMs] = useState(nextFiveMinutes)
   const times = route ? planTimeline(plan, route, departMs) : null
@@ -764,13 +839,32 @@ function PlanView({
           {L.planNote(reservePct)}
         </span>
       </p>
-      {mapsUrl && (
-        <Button asChild variant="secondary" size="sm" className="self-start rounded-full">
-          <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink />
-            {L.openMaps}
-          </a>
-        </Button>
+      {pinned && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {L.pinned}
+          <Button variant="outline" size="sm" className="h-7 rounded-full" onClick={onReset}>
+            <RotateCcw />
+            {L.resetPlan}
+          </Button>
+        </p>
+      )}
+      {(mapsUrl || plan.stops.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {mapsUrl && (
+            <Button asChild variant="secondary" size="sm" className="rounded-full">
+              <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink />
+                {L.openMaps}
+              </a>
+            </Button>
+          )}
+          {plan.stops.length > 0 && (
+            <Button variant="secondary" size="sm" className="rounded-full" onClick={() => void sharePlan()}>
+              {copiedHint.on ? <Check /> : <Share2 />}
+              {copiedHint.on ? L.shareCopied : L.sharePlan}
+            </Button>
+          )}
+        </div>
       )}
       {plan.stops.length > 0 && (
         <ol className="-mx-4 px-4" aria-label={L.planAria}>
@@ -803,11 +897,86 @@ function PlanView({
                   )}
                 </span>
               </button>
+              <BackupList stop={s} index={i} onPick={onPick} onPromote={onPromote} />
             </li>
           ))}
         </ol>
       )}
     </>
+  )
+}
+
+/**
+ * Trạm dự phòng dưới một điểm dừng: thu gọn thành một nút "2 trạm dự phòng", mở ra mỗi trạm một dòng
+ * (vị trí so với trạm chính, cổng, % khi tới) kèm nút Đổi làm điểm dừng và Chỉ đường.
+ */
+function BackupList({
+  stop,
+  index,
+  onPick,
+  onPromote,
+}: {
+  stop: PlanStop
+  index: number
+  onPick: (st: Station) => void
+  onPromote: (stopIdx: number, stationId: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  if (stop.backups.length === 0) {
+    return <p className="-mt-1 pb-2 pl-[4.25rem] text-xs text-muted-foreground">{L.noBackup}</p>
+  }
+  return (
+    <div className="-mt-1 pb-2 pl-[4.25rem]">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1 text-xs font-medium text-brand"
+      >
+        {open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+        {open ? L.backupsHide : L.backups(stop.backups.length)}
+      </button>
+      {open && (
+        <ul className="mt-1 flex flex-col gap-2" aria-label={L.backupsAria(index + 1)}>
+          {stop.backups.map((b) => (
+            <li key={b.item.station.entityId} className="rounded-lg border border-border/60 px-2.5 py-2">
+              <button type="button" onClick={() => onPick(b.item.station)} className="flex w-full flex-col text-left">
+                <span className="line-clamp-2 text-sm leading-snug">{b.item.station.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  km {Math.round(b.item.atKm)} · {L.backupWhere(Math.round(b.deltaKm), fmtDistance(b.fromPrimaryKm))}
+                </span>
+                <span className="flex items-center gap-1.5 text-xs">
+                  <span className="size-2 shrink-0 rounded-full" style={{ background: TIER_COLORS[b.kw >= FAST_KW ? 2 : 1] }} aria-hidden />
+                  {L.backupPorts(b.fastPorts, fmtKw(b.kw))}
+                  <span className={pctTone(b.arrive.low)}> · {L.backupArrive(fmtRange(b.arrive))}</span>
+                </span>
+                {b.item.viaExit && (
+                  <span className="text-xs text-[#B45309] dark:text-[#F0A500]">{L.exitDetour(Math.round(b.detourKm))}</span>
+                )}
+              </button>
+              <span className="mt-1.5 flex flex-wrap gap-1.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 rounded-full text-xs"
+                  aria-label={L.promoteAria(b.item.station.name)}
+                  onClick={() => onPromote(index, b.item.station.entityId)}
+                >
+                  <Zap />
+                  {L.promote}
+                </Button>
+                <Button asChild variant="ghost" size="sm" className="h-7 rounded-full text-xs">
+                  <a href={directionsLink({ lat: b.item.station.lat, lng: b.item.station.lng })} target="_blank" rel="noopener noreferrer">
+                    <Navigation />
+                    {L.directions}
+                  </a>
+                </Button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 

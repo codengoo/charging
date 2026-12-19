@@ -2,6 +2,13 @@
 
 Giữ đồng bộ với `src/data/changelog.ts` (nguồn hiển thị trong app).
 
+## [0.21.0] — 2026-12-19 — Trạm dự phòng
+
+- Mỗi điểm dừng trong kế hoạch sạc kèm 2 trạm dự phòng gần đó, phòng khi tới nơi hết cổng trống — ghi rõ cách trạm chính bao xa, số cổng DC, công suất và % pin khi tới.
+- Bấm Đổi làm điểm dừng để chọn trạm dự phòng, kế hoạch phía sau tự tính lại; nút Về kế hoạch đề xuất để quay lại.
+- Chia sẻ kế hoạch: gửi danh sách điểm dừng kèm trạm dự phòng, mỗi trạm một link chỉ đường Google Maps.
+- Trạm dự phòng hiện mờ trên bản đồ; chi tiết các trạm trong kế hoạch được lưu sẵn để mất sóng vẫn mở được.
+
 ## [0.20.0] — 2026-11-24 — Vệ tinh, thời tiết dọc đường & về Nhà
 
 - Lớp bản đồ: Mặc định, Đường phố, Vệ tinh — nút ngay trên nút định vị.

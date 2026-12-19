@@ -134,6 +134,14 @@ Webapp bản đồ ~25.000 trạm sạc ô tô VinFast, dữ liệu làm mới h
 - **So sánh tuyến** (`useTripPlan().routeSummaries`): mỗi tuyến chạy `planCharging` (độ dốc riêng) → số lần sạc + phút sạc trên thẻ.
 - **Thời tiết dọc đường**: `/api/weather` trả 24 giờ; `weatherAt` tra giờ tới từng điểm dừng (5 điểm đầu, `useWeatherMany` tuần tự).
 - **Sắp Đã lưu theo cổng trống**: chip Gần nhất / Còn cổng trống (theo `useLiveMany`).
+- **Trạm dự phòng** (`src/data/planBackups.ts`, `withBackups`): mỗi điểm dừng của kế hoạch sạc kèm tối đa 2 trạm DC ≥ 50 kW trong
+  hành lang, cách trạm chính ≤ 30 km trên tuyến, nằm giữa điểm dừng trước / sau, tới được từ điểm dừng trước (ước tính bi quan
+  ≥ dự phòng), không là trạm chính của điểm dừng nào. Xếp: số cổng DC ≥ 50 kW ↓ → kW ↓ → quãng vòng ↑ → gần trạm chính ↑.
+  "Đổi làm điểm dừng" = `planWithFixed` (giữ các điểm dừng trước, ghé trạm đó, tính lại phần sau); điểm chốt nhớ theo link +
+  tuyến (`src/data/planPins.ts`, 5 hành trình). Chia sẻ kế hoạch (`planShareText`) liệt kê điểm dừng + dự phòng, mỗi trạm một
+  link chỉ đường; link Google Maps cả chuyến chỉ qua trạm chính. Chi tiết trạm của kế hoạch được tải trước
+  (`prefetchStationDetails`), service worker giữ `/api/station/*` 150 mục / 7 ngày để mất sóng vẫn mở được. Mobile copy theo đặc tả
+  trong PR.
 - **Thời tiết tại trạm** (`worker/weather.ts`, `src/data/weather.ts`, `src/ui/WeatherBox.tsx`): `/api/weather?at=lat,lng` → Open-Meteo
   (miễn phí, không key, CC BY 4.0 — ghi công trong Credits; dùng thương mại cần gói trả phí). Toạ độ làm tròn 0,05° (~5 km),
   cache edge 15 phút, client nhớ 10 phút. Bảng trạm hiện nhiệt độ, trạng thái (mã WMO), gió, 6 giờ tới kèm % mưa; nhắc mang ô

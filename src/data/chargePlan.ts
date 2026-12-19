@@ -27,6 +27,30 @@ export interface PlanStop {
   chargeMin: number | null
   /** Quãng vòng khỏi tuyến, cả đi lẫn về (km) — 2 × accessKm. */
   detourKm: number
+  /**
+   * Trạm dự phòng phòng khi tới nơi hết cổng trống (tối đa BACKUPS_PER_STOP, xem planBackups.ts).
+   * planCharging để rỗng; withBackups điền sau.
+   */
+  backups: BackupStop[]
+}
+
+/** Một trạm dự phòng cho một điểm dừng (planBackups.ts). */
+export interface BackupStop {
+  item: AlongRoute
+  /** Cổng DC mạnh nhất (kW). */
+  kw: number
+  /** Số cổng DC ≥ PLAN_MIN_DC_KW — cổng hợp với kế hoạch (sạc nhanh được). */
+  fastPorts: number
+  /** Tổng số cổng của trạm (cả AC). */
+  portCount: number
+  /** % pin khi tới, lái thẳng từ điểm dừng trước (hoặc điểm xuất phát) như kế hoạch. */
+  arrive: ArrivalEstimate
+  /** km trên tuyến so với trạm chính: dương = sau trạm chính, âm = trước. */
+  deltaKm: number
+  /** Đường chim bay từ trạm chính (km). */
+  fromPrimaryKm: number
+  /** Quãng vòng khỏi tuyến, cả đi lẫn về (km) — 2 × accessKm. */
+  detourKm: number
 }
 
 export type ChargePlan =
@@ -53,10 +77,40 @@ export function accessKm(item: Pick<AlongRoute, 'offsetKm' | 'viaExit'>): number
 export const passByKm = (item: Pick<AlongRoute, 'atKm' | 'offsetKm' | 'viaExit'>): number => item.atKm + 2 * accessKm(item)
 
 /** Trạm sau phải xa hơn trạm trước ít nhất chừng này — tránh "ghé" lại trạm cạnh nhau. */
-const MIN_HOP_KM = 1
+export const MIN_HOP_KM = 1
 const MAX_STOPS = 30
 /** Ngoài mức "vừa đủ tới trạm kế", mỗi lần dừng thử sạc thêm lên các mức này (≤ TARGET_PCT). */
 const CHARGE_LEVELS = [50, 60, 70, TARGET_PCT]
+
+/**
+ * Mô hình chặng dùng chung cho planCharging / planWithFixed / planBackups: cùng tốc độ trung bình
+ * cả tuyến, cùng ước tính pin, cùng độ dốc.
+ */
+export function legModel(
+  route: { meters: number; seconds: number },
+  v: Vehicle,
+  climate: boolean,
+  reservePct: number,
+  climb: (fromKm: number, toKm: number) => number = () => 0,
+) {
+  const speed = avgKmh(route.meters, route.seconds)
+  /** Đi `km` (gồm quãng rẽ vào / ra) trên đoạn tuyến `a`→`b` (km), xuất phát với `from`%. */
+  const arrive = (from: number, km: number, a: number, b: number) => arrivalPct(from, km, speed, v, climate, climb(a, b))
+  /** % pin cần lúc rời đi để đi `km` trên đoạn `a`→`b` mà còn ≥ reservePct theo ước tính bi quan. */
+  const need = (km: number, a: number, b: number) => reservePct + (100 - arrive(100, km, a, b).low)
+  return { totalKm: route.meters / 1000, speed, arrive, need }
+}
+
+/** % pin lúc rời một điểm dừng: mức sạc tới, hoặc % khi tới nếu không cần sạc. */
+export const leavePct = (s: Pick<PlanStop, 'arrive' | 'toPct' | 'chargeMin'>): number =>
+  s.chargeMin === null ? Math.max(s.toPct, (s.arrive.low + s.arrive.high) / 2) : s.toPct
+
+/** Tổng giây cả chuyến: giờ lái tuyến + quãng vòng ra nút giao + phút sạc. */
+function totalSecondsOf(stops: PlanStop[], route: { meters: number; seconds: number }, chargeMin: number): number {
+  const speed = avgKmh(route.meters, route.seconds)
+  const detourSeconds = stops.reduce((t, s) => (s.item.viaExit ? t + (s.detourKm / speed) * 3600 : t), 0)
+  return route.seconds + detourSeconds + chargeMin * 60
+}
 
 /** Nhãn so sánh theo thứ tự từ điển trong cùng một lớp (cùng số lần sạc). */
 interface Cost {
@@ -112,20 +166,18 @@ export function planCharging(
   /** kWh thêm do độ dốc giữa hai km trên tuyến (elevation.ts); thiếu = đường bằng. */
   climb: (fromKm: number, toKm: number) => number = () => 0,
 ): ChargePlan {
-  const totalKm = route.meters / 1000
-  const speed = avgKmh(route.meters, route.seconds)
+  const { totalKm, arrive, need } = legModel(route, v, climate, reservePct, climb)
   const cands = items
     .map((item) => ({ item, kw: dcMaxKw(power?.get(item.station.entityId)), access: accessKm(item) }))
     .filter((c) => c.kw >= PLAN_MIN_DC_KW)
 
-  /** Đi `km` (gồm quãng rẽ vào / ra) trên đoạn tuyến `a`→`b` (km), xuất phát với `from`%. */
-  const arrive = (from: number, km: number, a: number, b: number) => arrivalPct(from, km, speed, v, climate, climb(a, b))
-  /** % pin cần lúc rời đi để đi `km` trên đoạn `a`→`b` mà còn ≥ reservePct theo ước tính bi quan. */
-  const need = (km: number, a: number, b: number) => reservePct + (100 - arrive(100, km, a, b).low)
-  const done = (stops: PlanStop[], arriveDest: ArrivalEstimate, chargeMin: number): ChargePlan => {
-    const detourSeconds = stops.reduce((t, s) => (s.item.viaExit ? t + (s.detourKm / speed) * 3600 : t), 0)
-    return { ok: true, stops, arriveDest, chargeMin, totalSeconds: route.seconds + detourSeconds + chargeMin * 60 }
-  }
+  const done = (stops: PlanStop[], arriveDest: ArrivalEstimate, chargeMin: number): ChargePlan => ({
+    ok: true,
+    stops,
+    arriveDest,
+    chargeMin,
+    totalSeconds: totalSecondsOf(stops, route, chargeMin),
+  })
 
   /** Điểm dừng ở trạm của nhãn `l`, sạc lên `toPct`. */
   const stopAt = (l: Label, toPct: number): PlanStop => {
@@ -137,6 +189,7 @@ export function planCharging(
       toPct: Math.round(toPct),
       chargeMin: chargeMinutes(l.mid, { kw: c.kw, dc: true }, v, toPct),
       detourKm: 2 * c.access,
+      backups: [],
     }
   }
 
@@ -216,4 +269,121 @@ export function planCharging(
   // Kẹt: các điểm dừng tới trạm xa nhất với được, ở đó sạc đầy 80% vẫn không đi tiếp được.
   const last = farthest.mid < TARGET_PCT ? [stopAt(farthest, TARGET_PCT)] : []
   return { ok: false, stops: [...farthest.stops, ...last], stuckAtKm: cands[farthest.i].item.atKm }
+}
+
+/**
+ * Một điểm dừng người dùng đã chốt (đổi trạm dự phòng thành trạm chính). `toPct` null = điểm dừng
+ * vừa chốt — mức sạc ở đó còn tự chọn; các điểm chốt trước giữ nguyên mức sạc lúc chốt.
+ */
+export interface FixedStop {
+  id: string
+  toPct: number | null
+}
+
+/**
+ * Kế hoạch BẮT BUỘC đi qua các điểm dừng `fixed` (theo thứ tự), phần còn lại tính lại bằng
+ * planCharging. Dùng khi người dùng đổi một trạm dự phòng thành trạm chính: giữ các điểm dừng trước
+ * nó, ghé trạm đó, tính lại phần sau.
+ *
+ * Điểm chốt cuối (`toPct` null) thử sạc lên: vừa đủ tới đích (nếu ≤ 80%) và các mức CHARGE_LEVELS,
+ * mỗi mức chạy planCharging cho đoạn tuyến còn lại (xuất phát tại trạm, cộng quãng quay ra tuyến);
+ * chọn theo cùng thứ tự ưu tiên: tới được đích → ít lần sạc → phút sạc → km vòng.
+ *
+ * Trả null khi `fixed` không còn khớp (trạm không còn trong hành lang, sai thứ tự trên tuyến) —
+ * nơi gọi quay về kế hoạch tự động.
+ */
+export function planWithFixed(
+  items: AlongRoute[],
+  power: Map<string, StationPower> | null,
+  route: { meters: number; seconds: number },
+  startPct: number,
+  v: Vehicle,
+  climate: boolean,
+  reservePct: number,
+  climb: (fromKm: number, toKm: number) => number = () => 0,
+  fixed: FixedStop[],
+): ChargePlan | null {
+  if (fixed.length === 0) return planCharging(items, power, route, startPct, v, climate, reservePct, climb)
+  const { totalKm, arrive, need } = legModel(route, v, climate, reservePct, climb)
+  const byId = new Map(items.map((it) => [it.station.entityId, it]))
+
+  let pos = 0
+  let rejoin = 0
+  let leave = startPct
+  const stops: PlanStop[] = []
+  const stopOf = (item: AlongRoute, a: ArrivalEstimate, kw: number, toPct: number): PlanStop => ({
+    item,
+    arrive: a,
+    kw,
+    toPct: Math.round(toPct),
+    chargeMin: chargeMinutes((a.low + a.high) / 2, { kw, dc: true }, v, toPct),
+    detourKm: 2 * accessKm(item),
+    backups: [],
+  })
+
+  for (let f = 0; f < fixed.length; f++) {
+    const item = byId.get(fixed[f].id)
+    const kw = dcMaxKw(power?.get(fixed[f].id))
+    if (!item || kw <= 0 || item.atKm < pos + (f === 0 ? 0 : MIN_HOP_KM)) return null
+    const access = accessKm(item)
+    const a = arrive(leave, rejoin + item.atKm - pos + access, pos, item.atKm)
+    const mid = (a.low + a.high) / 2
+    const last = f === fixed.length - 1
+    if (!last) {
+      const s = stopOf(item, a, kw, Math.max(fixed[f].toPct ?? TARGET_PCT, 0))
+      stops.push(s)
+      leave = leavePct(s)
+      pos = item.atKm
+      rejoin = access
+      continue
+    }
+
+    // Điểm chốt cuối: thử từng mức sạc, phần sau tính lại trên đoạn tuyến còn lại.
+    const restKm = access + Math.max(0, totalKm - item.atKm)
+    const toDest = Math.ceil(need(restKm, item.atKm, totalKm))
+    const levels = new Set<number>(CHARGE_LEVELS.filter((lv) => lv > mid + 0.5))
+    if (toDest <= TARGET_PCT) levels.add(Math.max(toDest, Math.ceil(mid)))
+    if (levels.size === 0) levels.add(Math.max(Math.ceil(mid), TARGET_PCT))
+
+    // Đoạn còn lại: gốc tại trạm; km trên tuyến dịch đi `off` để gồm cả quãng quay ra tuyến.
+    const off = item.atKm - access
+    const rest = items.filter((it) => it.atKm >= item.atKm + MIN_HOP_KM)
+    const tailItems = rest.map((it) => ({ ...it, atKm: it.atKm - off }))
+    const orig = new Map<AlongRoute, AlongRoute>(tailItems.map((t, i) => [t, rest[i]]))
+    const sub = { meters: restKm * 1000, seconds: route.meters > 0 ? (route.seconds * restKm * 1000) / route.meters : 0 }
+    const subClimb = (x: number, y: number) => climb(Math.max(item.atKm, x + off), Math.max(item.atKm, y + off))
+
+    let best: { plan: ChargePlan; cost: Cost } | null = null
+    for (const lv of levels) {
+      const here = stopOf(item, a, kw, lv)
+      const tail = planCharging(tailItems, power, sub, leavePct(here), v, climate, reservePct, subClimb)
+      const tailStops = tail.stops.map((s) => ({ ...s, item: orig.get(s.item) ?? s.item }))
+      const all = [...stops, here, ...tailStops]
+      const chargeMin = all.reduce((t, s) => t + (s.chargeMin ?? 0), 0)
+      const cost: Cost = { chargeMin, detourKm: all.reduce((t, s) => t + s.detourKm, 0) }
+      const plan: ChargePlan = tail.ok
+        ? { ok: true, stops: all, arriveDest: tail.arriveDest, chargeMin, totalSeconds: totalSecondsOf(all, route, chargeMin) }
+        : { ok: false, stops: all, stuckAtKm: tail.stuckAtKm + off }
+      if (!best) {
+        best = { plan, cost }
+        continue
+      }
+      const b: ChargePlan = best.plan
+      if (plan.ok !== b.ok) {
+        if (plan.ok) best = { plan, cost }
+        continue
+      }
+      if (!plan.ok && !b.ok) {
+        if (plan.stuckAtKm > b.stuckAtKm + EPS) best = { plan, cost }
+        continue
+      }
+      if (plan.stops.length !== b.stops.length) {
+        if (plan.stops.length < b.stops.length) best = { plan, cost }
+        continue
+      }
+      if (better(cost, best.cost)) best = { plan, cost }
+    }
+    return best!.plan
+  }
+  return null
 }
