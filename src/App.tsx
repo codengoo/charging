@@ -474,6 +474,10 @@ export function App() {
           planOn={plan.planOn}
           plan={plan.plan}
           onTogglePlan={plan.togglePlan}
+          planPinned={plan.pinned}
+          onPromote={plan.promote}
+          onResetPlan={plan.resetPins}
+          tripLabel={tripLabel}
           recentTrips={recentTrips.trips}
           onRemoveTrip={recentTrips.remove}
         />

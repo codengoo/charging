@@ -12,6 +12,7 @@ const stop = (atKm: number, chargeMin: number | null, viaExit = false, detourKm 
   toPct: 80,
   chargeMin,
   detourKm,
+  backups: [],
 })
 const T0 = Date.UTC(2026, 10, 24, 0, 0)
 const MIN = 60_000

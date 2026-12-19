@@ -30,6 +30,8 @@ export interface TripLayer {
   /** Tuyến phụ; `idx` = vị trí trong danh sách tuyến, trả lại qua `onPickRoute`. */
   alts: Array<{ idx: number; path: GeoPoint[] }>
   stationIds: Set<string>
+  /** Trạm dự phòng của kế hoạch sạc: vẽ mờ hơn, nằm dưới ghim điểm dừng. */
+  backupIds?: Set<string>
   bounds: [[number, number], [number, number]] | null
   /** Chừa chỗ cho bảng hành trình khi fitBounds (px). */
   padding: { top: number; bottom: number; left: number; right: number }
@@ -68,12 +70,20 @@ function tripGeoJSON(
   ids: Set<string>,
   book: GroupBook,
   power: Map<string, StationPower> | null,
+  backupIds?: Set<string>,
 ): GeoJSON.FeatureCollection {
   const saved = allSaved(book)
   const features: GeoJSON.Feature[] = []
   for (const id of ids) {
     const st = index.byId.get(id)
     if (st) features.push(feature(st, book, saved, power))
+  }
+  for (const id of backupIds ?? []) {
+    const st = ids.has(id) ? undefined : index.byId.get(id)
+    if (!st) continue
+    const f = feature(st, book, saved, power)
+    f.properties = { ...f.properties, bk: 1, rank: -1 }
+    features.push(f)
   }
   return { type: 'FeatureCollection', features }
 }
@@ -129,7 +139,7 @@ export function applyTrip(
   ;(map.getSource(SRC_ROUTE) as maplibregl.GeoJSONSource | undefined)?.setData(routeGeoJSON(on ? trip.path : []))
   ;(map.getSource(SRC_ALT) as maplibregl.GeoJSONSource | undefined)?.setData(altGeoJSON(on ? trip.alts : []))
   ;(map.getSource(SRC_TRIP) as maplibregl.GeoJSONSource | undefined)?.setData(
-    on ? tripGeoJSON(index, trip.stationIds, book, power) : { type: 'FeatureCollection', features: [] },
+    on ? tripGeoJSON(index, trip.stationIds, book, power, trip.backupIds) : { type: 'FeatureCollection', features: [] },
   )
   for (const id of NORMAL_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible')
 }
@@ -431,7 +441,10 @@ export function addAppLayers(map: maplibregl.Map, stations: GeoJSON.FeatureColle
     source: SRC_TRIP,
     filter: notSelected(sel?.entityId ?? ''),
     layout: POINT_LAYOUT,
-    paint: POINT_PAINT,
+    // Trạm dự phòng (bk) mờ hơn điểm dừng.
+    paint: {
+      'icon-opacity': ['case', ['==', ['get', 'bk'], 1], 0.55, POINT_PAINT!['icon-opacity'] as maplibregl.ExpressionSpecification],
+    },
   })
   // Trạm đang chọn: nguồn riêng một điểm để đổi chọn không phải dựng lại 24k feature.
   map.addLayer({

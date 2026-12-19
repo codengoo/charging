@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIT_ACCESS_KM, PLAN_MIN_DC_KW, passByKm, planCharging } from '@/data/chargePlan'
+import { EXIT_ACCESS_KM, PLAN_MIN_DC_KW, passByKm, planCharging, planWithFixed } from '@/data/chargePlan'
 import type { AlongRoute } from '@/data/routeCorridor'
 import type { PortGroup, Station, StationPower } from '@/data/types'
 import type { Vehicle } from '@/data/vehicles'
@@ -174,5 +174,84 @@ describe('passByKm', () => {
     expect(passByKm({ atKm: 0, offsetKm: 0, viaExit: false })).toBe(0)
     // Phải ra cao tốc: mỗi chiều cộng thêm quãng ra nút giao.
     expect(passByKm({ atKm: 50, offsetKm: 0.2, viaExit: true })).toBeCloseTo(50 + 2 * (0.2 + EXIT_ACCESS_KM))
+  })
+})
+
+describe('planWithFixed (đổi trạm dự phòng thành điểm dừng)', () => {
+  /** Trạm DC 150 kW mỗi 100 km + trạm thêm `extra` (DC 60 kW — kế hoạch tự động không chọn). */
+  const withExtra = (maxKm: number, extra: Array<[string, number]>) => {
+    const items = [...every100(maxKm).items, ...extra.map(([id, km]) => item(id, km))].sort((a, b) => a.atKm - b.atKm)
+    const slow = new Set(extra.map(([id]) => id))
+    return { items, power: powerOf(items.map((i) => [i.station.entityId, dc(slow.has(i.station.entityId) ? 60 : 150)])) }
+  }
+
+  it('không có điểm chốt = planCharging', () => {
+    const { items, power } = every100(800)
+    expect(planWithFixed(items, power, route(800), 80, V, false, RESERVE, undefined, [])).toEqual(
+      planCharging(items, power, route(800), 80, V, false, RESERVE),
+    )
+  })
+
+  it('ghé trạm đã chọn, sạc vừa đủ tới đích; tổng thời gian khớp', () => {
+    const { items, power } = withExtra(500, [['x220', 220]])
+    expect(planCharging(items, power, route(500), 80, V, false, RESERVE).stops[0].item.station.entityId).toBe('s300')
+    const p = planWithFixed(items, power, route(500), 80, V, false, RESERVE, undefined, [{ id: 'x220', toPct: null }])
+    expect(p?.ok).toBe(true)
+    if (!p?.ok) return
+    expect(p.stops.map((s) => s.item.station.entityId)).toEqual(['x220'])
+    expect(p.stops[0].kw).toBe(60)
+    // Từ km 220 tới đích 280 km cần 10 + 0,216 × 280 ≈ 70,5% (bi quan).
+    expect(p.stops[0].toPct).toBe(71)
+    expect(p.stops[0].arrive.low).toBeCloseTo(80 - 0.216 * 220, 6)
+    expect(p.arriveDest.low).toBeGreaterThanOrEqual(RESERVE)
+    expect(p.chargeMin).toBeCloseTo(p.stops[0].chargeMin ?? 0, 6)
+    expect(p.totalSeconds).toBeCloseTo(500 * 60 + p.chargeMin * 60, 6)
+  })
+
+  it('chọn trạm sớm thì phần sau tính lại, thêm điểm dừng khi cần', () => {
+    const { items, power } = withExtra(800, [['x150', 150]])
+    const p = planWithFixed(items, power, route(800), 80, V, false, RESERVE, undefined, [{ id: 'x150', toPct: null }])
+    expect(p?.ok).toBe(true)
+    if (!p?.ok) return
+    expect(p.stops[0].item.station.entityId).toBe('x150')
+    // Item phía sau là item GỐC (km thật trên tuyến), không phải bản đã dịch.
+    expect(items).toContain(p.stops[1].item)
+    expect(p.stops.slice(1).every((s) => s.item.atKm > 150)).toBe(true)
+    expect(p.arriveDest.low).toBeGreaterThanOrEqual(RESERVE)
+  })
+
+  it('giữ mức sạc của các điểm chốt trước', () => {
+    const { items, power } = withExtra(800, [['x150', 150], ['x420', 420]])
+    const p = planWithFixed(items, power, route(800), 80, V, false, RESERVE, undefined, [
+      { id: 'x150', toPct: 70 },
+      { id: 'x420', toPct: null },
+    ])
+    expect(p?.stops.slice(0, 2).map((s) => s.item.station.entityId)).toEqual(['x150', 'x420'])
+    expect(p?.stops[0].toPct).toBe(70)
+    // Tới km 420 tính từ 70% lúc rời km 150.
+    expect(p?.stops[1].arrive.low).toBeCloseTo(70 - 0.216 * 270, 6)
+  })
+
+  it('điểm chốt không còn khớp → null', () => {
+    const { items, power } = withExtra(500, [['x250', 250]])
+    expect(planWithFixed(items, power, route(500), 80, V, false, RESERVE, undefined, [{ id: 'nope', toPct: null }])).toBeNull()
+    // Sai thứ tự trên tuyến.
+    expect(
+      planWithFixed(items, power, route(500), 80, V, false, RESERVE, undefined, [
+        { id: 's300', toPct: 80 },
+        { id: 'x250', toPct: null },
+      ]),
+    ).toBeNull()
+  })
+
+  it('phần sau kẹt → kế hoạch kẹt, km kẹt theo tuyến gốc', () => {
+    // Chỉ có trạm km 100 và km 150: chọn km 100 thì sau đó không đủ trạm tới km 900.
+    const items = [item('a100', 100), item('b150', 150)]
+    const power = powerOf(items.map((i) => [i.station.entityId, dc(150)]))
+    const p = planWithFixed(items, power, route(900), 80, V, false, RESERVE, undefined, [{ id: 'a100', toPct: null }])
+    expect(p?.ok).toBe(false)
+    if (!p || p.ok) return
+    expect(p.stops[0].item.station.entityId).toBe('a100')
+    expect([100, 150]).toContain(Math.round(p.stuckAtKm))
   })
 })

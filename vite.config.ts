@@ -10,7 +10,8 @@ const DAY = 24 * 60 * 60
  * Service worker (Workbox) để mở app khi mất sóng: precache app shell; dữ liệu trạm `base-<gen>-<hash>`
  * / `power-…` bất biến → cache trước; `manifest.json` hỏi mạng trước (biết bản dữ liệu mới); ô bản đồ
  * OpenFreeMap đã xem → dùng cache ngay, cập nhật ngầm; API tuyến / link / địa chỉ → mạng trước, mất mạng
- * dùng bản đã lưu (mở lại hành trình vừa xem). Cổng trống thời gian thực, đánh giá: không cache.
+ * dùng bản đã lưu (mở lại hành trình vừa xem). Chi tiết trạm → mạng trước (kế hoạch sạc tải trước điểm
+ * dừng + trạm dự phòng). Cổng trống thời gian thực, đánh giá: không cache.
  * Giữ public/manifest.webmanifest viết tay (manifest: false).
  */
 const pwa = VitePWA({
@@ -61,6 +62,18 @@ const pwa = VitePWA({
           cacheName: 'api',
           networkTimeoutSeconds: 8,
           expiration: { maxEntries: 200, maxAgeSeconds: 7 * DAY },
+          cacheableResponse: { statuses: [200] },
+        },
+      },
+      {
+        // Chi tiết trạm: kế hoạch sạc tải trước điểm dừng + trạm dự phòng (prefetchStationDetails) để
+        // mất sóng dọc đường vẫn mở được. Mạng trước — có mạng luôn lấy bản mới.
+        urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/api\/station\/\d{1,12}$/.test(url.pathname),
+        handler: 'NetworkFirst',
+        options: {
+          cacheName: 'station',
+          networkTimeoutSeconds: 6,
+          expiration: { maxEntries: 150, maxAgeSeconds: 7 * DAY },
           cacheableResponse: { statuses: [200] },
         },
       },

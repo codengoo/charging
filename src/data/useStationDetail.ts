@@ -41,3 +41,24 @@ export function useStationDetail(entityId: string | null): State {
   if (state.id !== entityId) return { loading: true, failed: false }
   return state
 }
+
+/**
+ * Tải trước chi tiết các trạm của kế hoạch sạc (điểm dừng + dự phòng) để mất sóng dọc đường vẫn mở
+ * được: service worker giữ bản `/api/station/*` (vite.config.ts), `memo` giữ trong phiên. Tuần tự,
+ * mỗi trạm tối đa một lần mỗi phiên — Worker giới hạn 60 lượt/phút và mỗi lượt trượt cache tốn vài
+ * lượt gọi VinFast.
+ */
+const prefetched = new Set<string>()
+export async function prefetchStationDetails(ids: string[], signal: AbortSignal): Promise<void> {
+  for (const id of ids) {
+    if (signal.aborted) return
+    if (memo.has(id) || prefetched.has(id)) continue
+    prefetched.add(id)
+    try {
+      memo.set(id, await fetchJson<StationDetail>(`/api/station/${encodeURIComponent(id)}`, { signal }))
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 404) memo.set(id, null)
+      else if (signal.aborted) prefetched.delete(id)
+    }
+  }
+}
