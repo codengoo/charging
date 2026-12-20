@@ -31,6 +31,30 @@ const L = pick({
     replace: (n: string) => `Replaces your saved ${n}`,
     edit: 'Edit in My places',
   },
+  zh: {
+    here: '此位置',
+    finding: '正在查询此地点…',
+    route: '导航到这里',
+    routeHint: '从您的位置出发 — 显示沿途充电站',
+    nearby: '附近的充电站',
+    saveHome: '保存为家',
+    saveWork: '保存为公司',
+    saveOther: '保存为其他地点…',
+    replace: (n: string) => `将替换已保存的${n}`,
+    edit: '在“我的地点”中编辑',
+  },
+  ja: {
+    here: 'この地点',
+    finding: 'この場所を検索中…',
+    route: 'ここへのルート',
+    routeHint: '現在地から — ルート沿いの充電スポットも表示',
+    nearby: '近くの充電スポット',
+    saveHome: '自宅として保存',
+    saveWork: '職場として保存',
+    saveOther: 'ほかの場所として保存…',
+    replace: (n: string) => `保存済みの${n}を置き換えます`,
+    edit: 'マイプレイスで編集',
+  },
 })
 
 interface Props {

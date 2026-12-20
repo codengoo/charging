@@ -31,6 +31,26 @@ const L = pick({
     close: 'Close',
     alt: (i: number, n: number) => `Photo ${i} of ${n}`,
   },
+  zh: {
+    zoomHint: '充电站照片。双指捏合或双击缩放，拖动平移。',
+    photos: '充电站照片',
+    prev: '上一张',
+    next: '下一张',
+    zoomIn: '放大',
+    zoomOut: '缩小',
+    close: '关闭',
+    alt: (i: number, n: number) => `第 ${i} 张，共 ${n} 张`,
+  },
+  ja: {
+    zoomHint: '充電スポットの写真。ピンチまたはダブルタップで拡大、ドラッグで移動できます。',
+    photos: '充電スポットの写真',
+    prev: '前の写真',
+    next: '次の写真',
+    zoomIn: '拡大',
+    zoomOut: '縮小',
+    close: '閉じる',
+    alt: (i: number, n: number) => `写真 ${i} / ${n}`,
+  },
 })
 
 interface Props {

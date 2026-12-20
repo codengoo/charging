@@ -1,15 +1,15 @@
 // Phần chỉ chạy trên trình duyệt của i18n (Worker không có localStorage / location).
-import { LANG, langFromPath, stripLang, withLang, type Lang } from '../i18n'
+import { HTML_LANG, LANG, LANGS, langFromPath, stripLang, withLang, type Lang } from '../i18n'
 import { readStr, writeStr } from './storage'
 
 const PREF_KEY = 'tramsac.lang'
 
 export function savedLang(): Lang | null {
   const v = readStr(PREF_KEY)
-  return v === 'vi' || v === 'en' ? v : null
+  return (LANGS as (string | null)[]).includes(v) ? (v as Lang) : null
 }
 
-/** Đổi ngôn ngữ: nhớ lựa chọn rồi chuyển sang cùng trang ở ngôn ngữ kia (tải lại). */
+/** Đổi ngôn ngữ: nhớ lựa chọn rồi chuyển sang cùng trang ở ngôn ngữ đã chọn (tải lại). */
 export function switchLang(lang: Lang) {
   writeStr(PREF_KEY, lang) // không lưu được thì vẫn chuyển trang
   if (lang === LANG) return
@@ -23,7 +23,7 @@ export function switchLang(lang: Lang) {
  * @returns true nếu đang chuyển trang (đừng render).
  */
 export function applyLangOnBoot(): boolean {
-  document.documentElement.lang = LANG
+  document.documentElement.lang = HTML_LANG[LANG]
   const pref = savedLang()
   const home = stripLang(location.pathname) === '/'
   if (home && pref && pref !== langFromPath(location.pathname)) {

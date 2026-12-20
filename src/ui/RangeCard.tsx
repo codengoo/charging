@@ -35,6 +35,34 @@ const L = pick({
     note: (car: string, r: number, gps: boolean) =>
       `${car}, pessimistic estimate keeping a ${r}% reserve. Circles are straight-line around ${gps ? 'your location' : 'the map centre'} — real roads wind more.`,
   },
+  zh: {
+    title: '当前电量可行驶范围',
+    close: '隐藏续航范围',
+    oneWay: '单程',
+    roundTrip: '往返',
+    km: (km: number) => `道路里程约 ${km} 公里`,
+    ringLabel: (km: number) => `约 ${km} km`,
+    roundLabel: (km: number) => `往返约 ${km} km`,
+    fast: (n: number) => (n ? `范围内有 ${n.toLocaleString('zh-CN')} 个直流快充站` : '范围内没有直流快充站'),
+    home: (km: number, k: 'round' | 'one' | 'out') =>
+      `家约 ${km} 公里：${k === 'round' ? '可往返' : k === 'one' ? '可到达，但无法返回' : '超出范围 — 请先充电'}`,
+    note: (car: string, r: number, gps: boolean) =>
+      `${car}，保守估算并保留 ${r}% 电量。圆圈为以${gps ? '您的位置' : '地图中心'}为圆心的直线距离 — 实际道路更曲折。`,
+  },
+  ja: {
+    title: '現在の残量で走れる範囲',
+    close: '航続範囲を隠す',
+    oneWay: '片道',
+    roundTrip: '往復',
+    km: (km: number) => `道のりで約 ${km} km`,
+    ringLabel: (km: number) => `約 ${km} km`,
+    roundLabel: (km: number) => `往復 約 ${km} km`,
+    fast: (n: number) => (n ? `範囲内の急速充電スポット ${n.toLocaleString('ja-JP')} 件` : '範囲内に急速充電スポットはありません'),
+    home: (km: number, k: 'round' | 'one' | 'out') =>
+      `自宅 約 ${km} km：${k === 'round' ? '往復できます' : k === 'one' ? '行けますが戻れません' : '範囲外 — 先に充電してください'}`,
+    note: (car: string, r: number, gps: boolean) =>
+      `${car}、残量 ${r}% を残す控えめな見積もりです。円は${gps ? '現在地' : '地図の中心'}からの直線距離で、実際の道路はもっと曲がりくねっています。`,
+  },
 })
 
 /** Làm tròn km cho dễ đọc: dưới 100 tới 5 km, trên 100 tới 10 km. */

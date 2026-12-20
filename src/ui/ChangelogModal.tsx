@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CHANGELOG, type ChangelogEntry } from '../data/changelog'
-import { LANG, pick } from '../i18n'
+import { LANG, LOCALE, pick } from '../i18n'
 import { AppSheet } from './AppSheet'
 import { Credits } from './Credits'
 
@@ -16,14 +16,22 @@ const L = pick({
     title: 'Changelog',
     more: (n: number) => `Show ${n} older ${n === 1 ? 'version' : 'versions'}`,
   },
+  zh: {
+    title: '更新日志',
+    more: (n: number) => `显示更早的 ${n} 个版本`,
+  },
+  ja: {
+    title: '更新履歴',
+    more: (n: number) => `以前のバージョンを表示（${n} 件）`,
+  },
 })
 
 /** Số phiên bản mới nhất hiện sẵn; phần còn lại gom sau nút "Xem thêm". */
 const RECENT = 3
 
-// Trang /en: mục có bản tiếng Anh thì hiện tiếng Anh, chưa có thì giữ tiếng Việt.
+// Trang /en, /zh, /ja (nội dung changelog chỉ có vi / en): mục có bản tiếng Anh thì hiện tiếng Anh, chưa có thì giữ tiếng Việt.
 const ENTRIES =
-  LANG === 'en'
+  LANG !== 'vi'
     ? CHANGELOG.map((e) => (e.changesEn ? { ...e, title: e.titleEn ?? e.title, changes: e.changesEn } : e))
     : CHANGELOG
 
@@ -64,6 +72,13 @@ export function ChangelogModal({ open, onClose }: Props) {
   )
 }
 
+/** "2026-12-20" → "20 thg 12, 2026" / "Dec 20, 2026" / "2026年12月20日" theo ngôn ngữ trang. */
+function fmtDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return iso
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(LOCALE, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
+}
+
 function Entry({ entry: e }: { entry: ChangelogEntry }) {
   return (
     <section>
@@ -71,7 +86,9 @@ function Entry({ entry: e }: { entry: ChangelogEntry }) {
         <Badge className="border-transparent bg-brand text-brand-foreground">
           v{e.version}
         </Badge>
-        <span className="text-xs text-muted-foreground">{e.date}</span>
+        <time dateTime={e.date} className="text-xs text-muted-foreground">
+          {fmtDate(e.date)}
+        </time>
       </div>
       {e.title && <p className="mb-2 text-sm font-semibold text-foreground">{e.title}</p>}
       <ul className="flex list-disc flex-col gap-1.5 pl-5">

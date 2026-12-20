@@ -5,6 +5,8 @@ import { pick } from '../i18n'
 const L = pick({
   vi: { offline: 'Đang offline — dùng dữ liệu đã lưu trên máy' },
   en: { offline: "You're offline — using data saved on this device" },
+  zh: { offline: '您已离线 — 正在使用此设备上保存的数据' },
+  ja: { offline: 'オフラインです — この端末に保存したデータを使用しています' },
 })
 
 const subscribe = (onChange: () => void) => {

@@ -82,6 +82,14 @@ const L = pick({
     clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', overcast: 'Overcast', fog: 'Fog',
     drizzle: 'Drizzle', rain: 'Rain', heavyRain: 'Heavy rain', showers: 'Showers', storm: 'Thunderstorm', snow: 'Snow',
   },
+  zh: {
+    clear: '晴', partly: '少云', cloudy: '多云', overcast: '阴', fog: '雾',
+    drizzle: '毛毛雨', rain: '雨', heavyRain: '大雨', showers: '阵雨', storm: '雷暴', snow: '雪',
+  },
+  ja: {
+    clear: '晴れ', partly: '晴れ時々曇り', cloudy: '曇り', overcast: 'どんより曇り', fog: '霧',
+    drizzle: '霧雨', rain: '雨', heavyRain: '大雨', showers: 'にわか雨', storm: '雷雨', snow: '雪',
+  },
 })
 
 /** Mã thời tiết WMO (Open-Meteo) → chữ + biểu tượng. */

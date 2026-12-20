@@ -46,6 +46,14 @@ const L = pick({
     layers: 'Map layers',
     layerNames: { default: 'Default', streets: 'Streets', satellite: 'Satellite' } as Record<MapLayerId, string>,
     locate: 'Go to my location', locating: 'Finding your location…', denied: 'Location unavailable — check browser location permission' },
+  zh: {
+    layers: '地图图层',
+    layerNames: { default: '默认', streets: '街道', satellite: '卫星' } as Record<MapLayerId, string>,
+    locate: '前往我的位置', locating: '正在获取您的位置…', denied: '无法获取位置 — 请检查浏览器的定位权限' },
+  ja: {
+    layers: '地図レイヤー',
+    layerNames: { default: '標準', streets: '道路', satellite: '航空写真' } as Record<MapLayerId, string>,
+    locate: '現在地へ移動', locating: '現在地を取得中…', denied: '位置情報を利用できません。ブラウザの位置情報の許可を確認してください' },
 })
 
 /** Trạng thái nút định vị, suy từ `_watchState` (trường nội bộ maplibre 4.x) của GeolocateControl. */
