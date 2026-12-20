@@ -23,6 +23,22 @@ const L = pick({
     full: `Up to ${PLACES_CUSTOM_MAX} custom places.`,
     remove: (n: string) => `Remove ${n}`,
   },
+  zh: {
+    title: '我的地点',
+    hint: '用于更快地规划路线、查看沿途及附近的充电站。仅保存在此设备上。',
+    notSet: '未设置 — 点按选择',
+    add: '添加地点',
+    full: `最多 ${PLACES_CUSTOM_MAX} 个自定义地点。`,
+    remove: (n: string) => `删除${n}`,
+  },
+  ja: {
+    title: 'マイプレイス',
+    hint: 'ルート検索やルート沿い・周辺の充電スポット表示をすばやく行うために保存します。この端末にのみ保存されます。',
+    notSet: '未設定 — タップして選択',
+    add: '場所を追加',
+    full: `カスタムの場所は最大 ${PLACES_CUSTOM_MAX} 件です。`,
+    remove: (n: string) => `${n}を削除`,
+  },
 })
 
 interface Props {

@@ -43,6 +43,36 @@ const L = pick({
     download: 'Download file',
     importFile: 'Import from file…',
   },
+  zh: {
+    shareTitle: '已收藏的充电站',
+    shareText: '打开链接，将已收藏的充电站复制到此设备',
+    title: '备份 / 迁移到其他设备',
+    summary: (stations: number, groups: number, notes: number) =>
+      `${stations} 个充电站${groups ? `、${groups} 个自定义分组` : ''}${notes ? `、${notes} 条备注` : ''}。在另一台设备上打开链接或扫码即可合并 — 该设备上已收藏的充电站会保留。`,
+    qrAria: '已收藏充电站的备份二维码',
+    tooMany: '充电站太多，二维码难以扫描 — 请改为发送链接或文件。',
+    linkAria: '备份链接',
+    copied: '已复制',
+    copy: '复制',
+    share: '分享…',
+    download: '下载文件',
+    importFile: '从文件导入…',
+  },
+  ja: {
+    shareTitle: '保存した充電スポット',
+    shareText: 'リンクを開くと、保存した充電スポットをこの端末にコピーできます',
+    title: 'バックアップ / 別の端末へ移行',
+    summary: (stations: number, groups: number, notes: number) =>
+      `充電スポット ${stations} 件${groups ? `、カスタムグループ ${groups} 件` : ''}${notes ? `、メモ ${notes} 件` : ''}。別の端末でリンクを開くかコードを読み取ると統合されます（その端末に保存済みのスポットはそのまま残ります）。`,
+    qrAria: '保存した充電スポットのバックアップ QR コード',
+    tooMany: 'スポットが多すぎて QR コードを読み取りにくくなります。リンクかファイルで送ってください。',
+    linkAria: 'バックアップのリンク',
+    copied: 'コピーしました',
+    copy: 'コピー',
+    share: '共有…',
+    download: 'ファイルをダウンロード',
+    importFile: 'ファイルから読み込む…',
+  },
 })
 
 interface Props {

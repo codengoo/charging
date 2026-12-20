@@ -4,7 +4,7 @@
 // Build dữ liệu KHÔNG ở đây — chạy bằng GitHub Action (.github/workflows/build-data.yml)
 // vì Workers Free plan giới hạn 10ms CPU, không đủ cho parse 72MB snapshot.
 import { SITE_URL, STATION_PREFIX, parseStationId, stationPath } from '../src/lib/stationUrl'
-import { langFromPath, pickFor, stripLang, withLang, type Lang } from '../src/i18n'
+import { HTML_LANG, LANGS, langFromPath, pickFor, stripLang, withLang, type Lang } from '../src/i18n'
 import { serveApi, type ApiEnv } from './api'
 import { checkGuard, type Guard } from './http'
 import { serveStationDetail } from './locator'
@@ -59,14 +59,14 @@ export default {
       const rest = url.pathname.slice('/tram'.length)
       return Response.redirect(new URL('/station' + rest + url.search, url).toString(), 301)
     }
-    // Tiếng Anh dưới /en: cùng app, meta + lang + hreflang viết lại theo ngôn ngữ.
+    // Tiếng Anh / Trung / Nhật dưới /en, /zh, /ja: cùng app, meta + lang + hreflang viết lại theo ngôn ngữ.
     const lang = langFromPath(url.pathname)
     const path = stripLang(url.pathname)
     if (path.startsWith(STATION_PREFIX)) return serveStation(url, env, lang)
-    if (lang === 'en') {
-      // /en (không gạch chéo) → /en/ : một URL chuẩn cho trang chủ tiếng Anh.
-      if (url.pathname === '/en') return Response.redirect(new URL('/en/' + url.search, url).toString(), 301)
-      return serveShell(url, env, 'en')
+    if (lang !== 'vi') {
+      // /en (không gạch chéo) → /en/ : một URL chuẩn cho trang chủ mỗi ngôn ngữ.
+      if (url.pathname === `/${lang}`) return Response.redirect(new URL(`/${lang}/` + url.search, url).toString(), 301)
+      return serveShell(url, env, lang)
     }
     return env.ASSETS.fetch(req)
   },
@@ -89,7 +89,17 @@ async function serveData(url: URL, env: Env): Promise<Response> {
  * Meta + khối chữ tĩnh + JSON-LD trang chủ theo ngôn ngữ. Bản tiếng Việt nằm sẵn trong index.html
  * (title, description, #seo-shell, script#ld-app); GIỮ HAI BÊN KHỚP.
  */
-const HOME = {
+interface HomeMeta {
+  title: string
+  description: string
+  siteName: string
+  locale: string
+  h1: string
+  features: string[]
+  appFeatures: string[]
+}
+
+const HOME: Record<Lang, HomeMeta> = {
   vi: {
     title: 'Bản đồ trạm sạc ô tô VinFast — tìm trạm gần bạn',
     description:
@@ -136,6 +146,52 @@ const HOME = {
       'Works offline',
     ],
   },
+  zh: {
+    title: 'VinFast 电动车充电站地图 — 查找附近的充电站',
+    description:
+      '越南全国 VinFast 电动车充电站地图，每日更新：实时空闲充电口、Google 地图路线沿途充电站、按车型自动规划充电停靠及导航。',
+    siteName: 'VinFast 充电地图',
+    locale: 'zh_CN',
+    h1: 'VinFast 电动车充电站地图',
+    features: [
+      '越南全国超过 25,000 个 VinFast 充电站，每日更新。',
+      '实时空闲充电口及 24 小时繁忙程度图表。',
+      '粘贴 Google 地图导航链接，即可查看沿途充电站。',
+      '根据车型和电量自动规划充电停靠。',
+      '保存家、公司和常用充电站；无信号时也能使用。',
+    ],
+    appFeatures: [
+      '越南超过 25,000 个 VinFast 电动车充电站地图',
+      '实时空闲充电口',
+      'Google 地图路线沿途充电站',
+      '按车型自动规划充电停靠',
+      '保存家、公司和常用充电站',
+      '支持离线使用',
+    ],
+  },
+  ja: {
+    title: 'VinFast EV 充電スポットマップ — 近くの充電スポットを探す',
+    description:
+      'ベトナム全国の VinFast EV 充電スポットマップ（毎日更新）。リアルタイムの空き状況、Google マップのルート沿いのスポット、車種に合わせた充電計画の自動作成とルート案内。',
+    siteName: 'VinFast 充電マップ',
+    locale: 'ja_JP',
+    h1: 'VinFast EV 充電スポットマップ',
+    features: [
+      'ベトナム全国 25,000 か所以上の VinFast 充電スポット、毎日更新。',
+      'リアルタイムの空き状況と24時間の混雑グラフ。',
+      'Google マップのルートのリンクを貼り付けるだけでルート沿いのスポットを表示。',
+      '車種と残量に合わせて充電地点を自動で計画。',
+      '自宅・職場・お気に入りのスポットを保存。電波がなくても使えます。',
+    ],
+    appFeatures: [
+      'ベトナム 25,000 か所以上の VinFast EV 充電スポットマップ',
+      'リアルタイムの空き状況',
+      'Google マップのルート沿いの充電スポット',
+      '車種に合わせた充電計画の自動作成',
+      '自宅・職場・お気に入りのスポットを保存',
+      'オフラインでも利用可能',
+    ],
+  },
 }
 
 /** JSON-LD (schema.org WebSite + WebApplication) cho trang chủ một ngôn ngữ. */
@@ -145,7 +201,7 @@ function appJsonLd(lang: Lang): string {
   return JSON.stringify({
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url, name: h.siteName, inLanguage: lang },
+      { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url, name: h.siteName, inLanguage: HTML_LANG[lang] },
       {
         '@type': 'WebApplication',
         '@id': `${SITE_URL}/#app`,
@@ -154,7 +210,7 @@ function appJsonLd(lang: Lang): string {
         description: h.description,
         applicationCategory: 'TravelApplication',
         operatingSystem: 'Web, iOS, Android',
-        inLanguage: lang,
+        inLanguage: HTML_LANG[lang],
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'VND' },
         featureList: h.appFeatures,
@@ -169,7 +225,7 @@ interface PageMeta {
   lang: Lang
   title: string
   description: string
-  /** Đường dẫn gốc (dạng tiếng Việt, không tiền tố) — dựng canonical + hreflang cho cả hai bản. */
+  /** Đường dẫn gốc (dạng tiếng Việt, không tiền tố) — dựng canonical + hreflang cho mọi bản. */
   basePath: string
   noindex?: boolean
   /** Khối chữ tĩnh (#seo-shell): tiêu đề h1 + đoạn mở đầu; `features` null = bỏ danh sách (trang trạm). */
@@ -180,8 +236,8 @@ interface PageMeta {
 
 /**
  * Viết lại <html lang>, title, description, canonical, Open Graph, Twitter và thêm
- * `<link rel="alternate" hreflang>` cho vi / en / x-default — để máy tìm kiếm hiểu hai URL là
- * hai bản dịch của nhau chứ không phải nội dung trùng lặp.
+ * `<link rel="alternate" hreflang>` cho vi / en / zh-Hans / ja / x-default — để máy tìm kiếm hiểu các URL
+ * là bản dịch của nhau chứ không phải nội dung trùng lặp.
  */
 function localize(res: Response, m: PageMeta): Response {
   const canonical = SITE_URL + withLang(m.basePath, m.lang)
@@ -189,13 +245,14 @@ function localize(res: Response, m: PageMeta): Response {
   const home = HOME[m.lang]
   const set = (attr: string, value: string) => ({ element: (el: Element) => void el.setAttribute(attr, value) })
   const links =
-    `<link rel="alternate" hreflang="vi" href="${alt('vi')}" />` +
-    `<link rel="alternate" hreflang="en" href="${alt('en')}" />` +
+    LANGS.map((l) => `<link rel="alternate" hreflang="${HTML_LANG[l]}" href="${alt(l)}" />`).join('') +
     `<link rel="alternate" hreflang="x-default" href="${alt('vi')}" />` +
-    `<meta property="og:locale:alternate" content="${m.lang === 'vi' ? 'en_US' : 'vi_VN'}" />` +
+    LANGS.filter((l) => l !== m.lang)
+      .map((l) => `<meta property="og:locale:alternate" content="${HOME[l].locale}" />`)
+      .join('') +
     (m.noindex ? `<meta name="robots" content="${NOINDEX}" />` : '')
   return new HTMLRewriter()
-    .on('html', set('lang', m.lang))
+    .on('html', set('lang', HTML_LANG[m.lang]))
     .on('title', { element: (el) => void el.setInnerContent(m.title) })
     .on('meta[name="description"]', set('content', m.description))
     .on('link[rel="canonical"]', set('href', canonical))
@@ -234,8 +291,8 @@ function htmlResponse(res: Response, status: number, noindex: boolean): Response
 const shellOf = (url: URL, env: Env) => env.ASSETS.fetch(new Request(new URL('/', url)))
 
 /**
- * Trang tiếng Anh không phải trang trạm (`/en/`, `/en/trip`, …): index.html với meta tiếng Anh.
- * Chỉ trang chủ `/en/` được lập chỉ mục; trang con của app (trip…) noindex như bản tiếng Việt
+ * Trang tiếng Anh / Trung / Nhật không phải trang trạm (`/en/`, `/zh/trip`, …): index.html với meta theo
+ * ngôn ngữ. Chỉ trang chủ (`/en/`, `/zh/`, `/ja/`) được lập chỉ mục; trang con của app (trip…) noindex như bản tiếng Việt
  * không có nội dung riêng.
  */
 async function serveShell(url: URL, env: Env, lang: Lang): Promise<Response> {
@@ -265,7 +322,7 @@ async function serveShell(url: URL, env: Env, lang: Lang): Promise<Response> {
  */
 async function serveStation(url: URL, env: Env, lang: Lang): Promise<Response> {
   const id = parseStationId(url.pathname)
-  if (!id) return lang === 'en' ? serveShell(url, env, lang) : shellOf(url, env)
+  if (!id) return lang !== 'vi' ? serveShell(url, env, lang) : shellOf(url, env)
 
   const { row, noIndex } = await lookupSeoRow(env.DATA, id)
   if (!row) {
@@ -287,6 +344,14 @@ async function serveStation(url: URL, env: Env, lang: Lang): Promise<Response> {
     en: {
       title: `${name} — VinFast charging station`,
       description: `${pub ? 'Public VinFast EV charging station' : 'VinFast EV charging station'} at ${address}. See location, free ports and directions.`,
+    },
+    zh: {
+      title: `${name} — VinFast 充电站`,
+      description: `位于 ${address} 的${pub ? ' VinFast 公共电动车充电站' : ' VinFast 电动车充电站'}。查看位置、空闲充电口和导航。`,
+    },
+    ja: {
+      title: `${name} — VinFast 充電スポット`,
+      description: `${address} の${pub ? ' VinFast 公共 EV 充電スポット' : ' VinFast EV 充電スポット'}。場所・空き状況・ルートを確認できます。`,
     },
   })
   const res = localize(await shellOf(url, env), {

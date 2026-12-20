@@ -31,8 +31,10 @@
 @custom-variant data-state-closed (&:where([data-state="closed"]));
 
 @theme inline {
-    --font-heading: 'Bricolage Grotesque Variable', 'Be Vietnam Pro', system-ui, sans-serif;
-    --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+    /* Be Vietnam Pro / Bricolage không có chữ Hán / kana: trình duyệt lấy từng ký tự CJK từ --font-cjk
+       (đặt theo :lang bên dưới), chữ Latin vẫn giữ font của app. */
+    --font-heading: 'Bricolage Grotesque Variable', 'Be Vietnam Pro', var(--font-cjk), system-ui, sans-serif;
+    --font-sans: 'Be Vietnam Pro', var(--font-cjk), system-ui, sans-serif;
     --font-mono: ui-monospace, monospace;
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
@@ -131,6 +133,20 @@
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+  /* Font hệ thống cho chữ Trung (giản thể) / Nhật — cùng một mã Unicode nhưng nét chữ khác nhau, nên
+     trang /ja ưu tiên font Nhật, còn lại ưu tiên font Trung giản thể. Không tải webfont CJK (vài MB). */
+  :root,
+  :lang(zh) {
+    --font-cjk: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei';
+  }
+  :lang(ja) {
+    --font-cjk: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Noto Sans JP', 'Noto Sans CJK JP', 'Source Han Sans JP';
+  }
+  /* font-family kế thừa giá trị đã tính ở <html> — phần tử có lang riêng (vd. tên ngôn ngữ trong bộ chọn)
+     phải đặt lại để --font-cjk theo đúng ngôn ngữ của nó. */
+  :where([lang]:not(html)) {
+    font-family: var(--font-sans);
   }
   html {
     @apply font-sans;

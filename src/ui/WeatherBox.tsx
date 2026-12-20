@@ -32,6 +32,24 @@ const L = pick({
     loading: 'Loading weather…',
     error: "Couldn't load the weather.",
   },
+  zh: {
+    title: '充电站天气',
+    feels: (t: number) => `体感 ${t}°`,
+    wind: (k: number) => `风速 ${k} km/h`,
+    hour: (h: number) => `${h}:00`,
+    rainSoon: (h: number, p: number) => `约 ${h}:00 可能下雨（${p}%）— 如在室外等候请带伞。`,
+    loading: '正在加载天气…',
+    error: '无法加载天气。',
+  },
+  ja: {
+    title: '充電スポットの天気',
+    feels: (t: number) => `体感 ${t}°`,
+    wind: (k: number) => `風速 ${k} km/h`,
+    hour: (h: number) => `${h}:00`,
+    rainSoon: (h: number, p: number) => `${h}:00 頃に雨の可能性（${p}%）— 外で待つなら傘を。`,
+    loading: '天気を読み込み中…',
+    error: '天気を読み込めませんでした。',
+  },
 })
 
 /** Hộp thời tiết trong bảng trạm: hiện tại + 6 giờ tới (xác suất mưa), nhắc mang ô khi sắp mưa. */

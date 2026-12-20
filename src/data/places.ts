@@ -31,6 +31,8 @@ const ADDRESS_MAX = 200
 const KIND_NAME = pick({
   vi: { home: 'Nhà', work: 'Công ty' },
   en: { home: 'Home', work: 'Work' },
+  zh: { home: '家', work: '公司' },
+  ja: { home: '自宅', work: '職場' },
 })
 
 /** Tên hiện: Nhà / Công ty theo ngôn ngữ, địa điểm tự đặt theo tên người dùng. */

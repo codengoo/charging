@@ -21,6 +21,20 @@ const L = pick({
     add: 'Place',
     setup: 'Save Home, Work… for quick routes',
   },
+  zh: {
+    from: '从',
+    to: '到',
+    me: '我的位置',
+    add: '地点',
+    setup: '保存家、公司等地点，快速规划路线',
+  },
+  ja: {
+    from: '出発',
+    to: '到着',
+    me: '現在地',
+    add: '場所',
+    setup: '自宅・職場などを保存してすばやくルート検索',
+  },
 })
 
 /** Trong chừng này km coi là đúng địa điểm đã lưu (tên chặng hành trình hiện "Nhà" thay địa chỉ). */

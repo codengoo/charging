@@ -23,6 +23,24 @@ const L = pick({
     done: 'Done',
     remove: 'Delete',
   },
+  zh: {
+    add: '添加私人备注',
+    edit: '编辑备注',
+    label: '私人备注',
+    placeholder: '例如：2 号充电口经常故障、停在 B2 层、旁边有咖啡店…',
+    hint: '仅保存在此设备上；会包含在备份中。',
+    done: '完成',
+    remove: '删除',
+  },
+  ja: {
+    add: '自分用メモを追加',
+    edit: 'メモを編集',
+    label: '自分用メモ',
+    placeholder: '例：2番の充電口はよく故障する、B2階に駐車、隣にカフェあり…',
+    hint: 'この端末にのみ保存され、バックアップに含まれます。',
+    done: '完了',
+    remove: '削除',
+  },
 })
 
 /**

@@ -24,6 +24,24 @@ const L = pick({
     note: "Shape inferred from the battery type and fitted to the official 10→70% time — not a measurement.",
     pct: 'Battery',
   },
+  zh: {
+    title: '直流快充曲线（估算）',
+    aria: (peak: number, min: string, st: number) => `直流充电曲线：车辆最高可接受 ${peak} kW，在 ${st} kW 充电桩上 10→80% 约需 ${min}`,
+    summary: (min: string, st: number, peak: number) => `10→80%：在 ${st} kW 充电桩上约 ${min} · 车辆最高可接受 ${peak} kW。`,
+    station: '充电桩功率',
+    capped: (st: number) => `${st} kW 充电桩：高于 ${st} kW 的部分被削平。`,
+    note: '曲线形状根据电池类型推断，并按官方 10→70% 时间拟合 — 非实测数据。',
+    pct: '电量',
+  },
+  ja: {
+    title: '急速充電カーブ（推定）',
+    aria: (peak: number, min: string, st: number) => `急速充電カーブ：車両の最大受入 ${peak} kW、${st} kW の充電器で 10→80% 約 ${min}`,
+    summary: (min: string, st: number, peak: number) => `10→80%：${st} kW の充電器で約 ${min} · 車両の最大受入 ${peak} kW。`,
+    station: '充電器の出力',
+    capped: (st: number) => `${st} kW 充電器：${st} kW を超える部分は頭打ちになります。`,
+    note: 'バッテリーの種類から形を推定し、公式の 10→70% 充電時間に合わせたものです（実測値ではありません）。',
+    pct: '残量',
+  },
 })
 
 // Khung vẽ (đơn vị viewBox); SVG co theo bề ngang khung chứa.

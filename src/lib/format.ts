@@ -21,6 +21,16 @@ const DUR = pick({
     hr: (h: number) => `${h} h`,
     hrMin: (h: number, m: number) => `${h} h ${m} min`,
   },
+  zh: {
+    min: (m: number) => `${m} 分钟`,
+    hr: (h: number) => `${h} 小时`,
+    hrMin: (h: number, m: number) => `${h} 小时 ${m} 分钟`,
+  },
+  ja: {
+    min: (m: number) => `${m}分`,
+    hr: (h: number) => `${h}時間`,
+    hrMin: (h: number, m: number) => `${h}時間${m}分`,
+  },
 })
 
 /** Thời lượng từ giây: "18 phút", "1 giờ 5 phút", "2 giờ" (tối thiểu 1 phút). */

@@ -41,6 +41,42 @@ const L = pick({
     confirm: 'Merge',
     close: 'Close',
   },
+  zh: {
+    title: '导入已收藏的充电站',
+    badTitle: '无法读取备份',
+    badText: '链接或文件已损坏、不完整，或不是 VinFast 充电地图的备份。',
+    nothing: '没有可导入的新内容 — 此设备已包含备份中的所有充电站。',
+    merge: (stations: number, groups: number, notes: number, places: number) => {
+      const parts = [
+        stations ? `${stations} 个充电站` : '',
+        groups ? `${groups} 个新分组` : '',
+        notes ? `${notes} 条备注` : '',
+        places ? `${places} 个地点` : '',
+      ].filter(Boolean)
+      return `将${parts.join('、')}合并到此设备？已收藏的充电站会保留。`
+    },
+    cancel: '取消',
+    confirm: '合并',
+    close: '关闭',
+  },
+  ja: {
+    title: '保存したスポットを読み込む',
+    badTitle: 'バックアップを読み取れませんでした',
+    badText: 'リンクまたはファイルが壊れているか、途中で切れているか、VinFast 充電マップのバックアップではありません。',
+    nothing: '新しく読み込むものはありません。この端末にはバックアップ内のスポットがすべて保存されています。',
+    merge: (stations: number, groups: number, notes: number, places: number) => {
+      const parts = [
+        stations ? `充電スポット ${stations} 件` : '',
+        groups ? `新しいグループ ${groups} 件` : '',
+        notes ? `メモ ${notes} 件` : '',
+        places ? `場所 ${places} 件` : '',
+      ].filter(Boolean)
+      return `${parts.join('、')}をこの端末に統合しますか？保存済みのスポットはそのまま残ります。`
+    },
+    cancel: 'キャンセル',
+    confirm: '統合',
+    close: '閉じる',
+  },
 })
 
 /**

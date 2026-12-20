@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Trash2 } from 'lucide-react'
 import { pick } from '../i18n'
 
-const L = pick({ vi: { remove: 'Xoá' }, en: { remove: 'Delete' } })
+const L = pick({ vi: { remove: 'Xoá' }, en: { remove: 'Delete' }, zh: { remove: '删除' }, ja: { remove: '削除' } })
 
 /** Vuốt quá chừng này (px) rồi thả → dừng lại, lộ nút "Xoá". */
 const REVEAL = 84

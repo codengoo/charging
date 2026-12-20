@@ -19,6 +19,22 @@ const T = pick({
     filters: (n: number) => `Filters (${n})`,
     list: 'List',
   },
+  zh: {
+    nearMe: '我附近',
+    alongRoute: '沿途',
+    range: '续航',
+    saved: (n: number) => `已收藏${n ? `（${n}）` : ''}`,
+    filters: (n: number) => `筛选（${n}）`,
+    list: '列表',
+  },
+  ja: {
+    nearMe: '現在地周辺',
+    alongRoute: 'ルート沿い',
+    range: '航続距離',
+    saved: (n: number) => `保存済み${n ? `（${n}）` : ''}`,
+    filters: (n: number) => `絞り込み（${n}）`,
+    list: 'リスト',
+  },
 })
 
 interface Props {

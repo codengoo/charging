@@ -5,9 +5,9 @@ import { Segmented } from '@/components/ui/segmented'
 import { DEFAULT_SETTINGS, type Settings } from '../data/settings'
 import { KW_BANDS, KW_BAND_LABEL, MIN_PORT_OPTIONS } from '../data/stations'
 import { TRIP_RADII, type TripRadius } from '../data/tripTypes'
-import { CarFront, CheckIcon, ChevronRight, MapPin } from 'lucide-react'
+import { CarFront, CheckIcon, ChevronRight, Languages, MapPin, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { cn } from 'cn'
-import { LANG, pick, type Lang } from '@/i18n'
+import { HTML_LANG, LANG, LANG_NAMES, LANGS, pick } from '@/i18n'
 import { switchLang } from '@/lib/langSwitch'
 import { THEME_PREFS, type ThemePref } from '@/lib/theme'
 import { VehicleSheet, vehicleSummary, type CarAction } from './VehicleSheet'
@@ -70,13 +70,65 @@ const L = pick({
     climateOn: 'A/C on',
     slot: (n: number) => `Car ${n}`,
   },
+  zh: {
+    title: '显示设置',
+    description: '每次打开应用时生效。地图上的筛选标签仍可临时开关。',
+    language: '语言',
+    theme: '外观',
+    themeNames: { system: '跟随系统', light: '浅色', dark: '深色' } as Record<ThemePref, string>,
+    power: '优先功率',
+    powerHint: '按充电站最快的充电口计算。取消勾选某些档位时，没有功率数据的充电站会被隐藏。',
+    activeOnly: '仅显示营业中的充电站',
+    activeHint: '隐藏维护中、已停用或即将开业的充电站。',
+    more: '更多筛选',
+    publicOnly: '仅显示公共充电站',
+    publicHint: '隐藏内部充电站（住宅区、单位等）。',
+    freeParking: '免费停车',
+    freeParkingHint: '隐藏收取停车费的充电站。',
+    minPorts: '最少充电口数',
+    minPortsAll: '全部',
+    minPortsHint: '充电口多的充电站等待更少。筛选时会隐藏没有充电口数据的充电站。',
+    corridor: '距路线的距离',
+    legend: '图钉颜色说明',
+    reset: '恢复默认设置',
+    vehicle: '我的车辆',
+    places: '我的地点',
+    noPlaces: '家、公司… — 点按设置',
+    noVehicle: '未设置',
+    climateOn: '空调开启',
+    slot: (n: number) => `车辆 ${n}`,
+  },
+  ja: {
+    title: '表示設定',
+    description: 'アプリを開くたびに適用されます。地図上の絞り込みチップで一時的に切り替えることもできます。',
+    language: '言語',
+    theme: '外観',
+    themeNames: { system: 'システム', light: 'ライト', dark: 'ダーク' } as Record<ThemePref, string>,
+    power: '優先する出力',
+    powerHint: 'スポットで最も速い充電口を基準にします。チェックを外すと、出力データのないスポットは非表示になります。',
+    activeOnly: '営業中のスポットのみ',
+    activeHint: 'メンテナンス中・休止中・近日オープンのスポットを非表示にします。',
+    more: 'その他の絞り込み',
+    publicOnly: '公共スポットのみ',
+    publicHint: '専用スポット（住宅地、オフィスなど）を非表示にします。',
+    freeParking: '駐車無料',
+    freeParkingHint: '駐車料金がかかるスポットを非表示にします。',
+    minPorts: '充電口の最小数',
+    minPortsAll: 'すべて',
+    minPortsHint: '充電口が多いほど待ち時間が少なくなります。絞り込み時、充電口数のデータがないスポットは非表示になります。',
+    corridor: 'ルートからの距離',
+    legend: 'ピンの色の凡例',
+    reset: 'デフォルトに戻す',
+    vehicle: 'あなたの車',
+    places: 'マイプレイス',
+    noPlaces: '自宅、職場… — タップして設定',
+    noVehicle: '未設定',
+    climateOn: 'エアコン オン',
+    slot: (n: number) => `車 ${n}`,
+  },
 })
 
-/** Tên ngôn ngữ viết bằng chính ngôn ngữ đó — người không đọc được bản kia vẫn tìm ra. */
-const LANG_OPTIONS: { value: Lang; label: string }[] = [
-  { value: 'vi', label: 'Tiếng Việt' },
-  { value: 'en', label: 'English' },
-]
+const THEME_ICONS: Record<ThemePref, LucideIcon> = { system: Monitor, light: Sun, dark: Moon }
 
 interface Props {
   /** Giữ component gắn và chỉ đổi `open` — gỡ hẳn khi đóng thì mất hiệu ứng trôi xuống. */
@@ -96,6 +148,7 @@ interface Props {
 /** Cấu hình hiển thị: đổi là lưu và áp dụng ngay, không có nút "Lưu". */
 export function SettingsSheet({ open, settings, onChange, onClose, placesSummary, onOpenPlaces, onCar, children }: Props) {
   const [vehicleOpen, setVehicleOpen] = useState(false)
+  const [langOpen, setLangOpen] = useState(false)
   // Có 2 xe thì ghi rõ đang dùng xe nào.
   const summary = vehicleSummary(settings)
   const car = summary && settings.garage.length > 0 ? `${L.slot(settings.carId)} · ${summary}` : summary
@@ -108,9 +161,20 @@ export function SettingsSheet({ open, settings, onChange, onClose, placesSummary
       description={L.description}
     >
       <div className="mt-3 flex flex-col gap-4 sm:mt-0">
-        {/* Đổi ngôn ngữ = chuyển sang URL kia (/ ↔ /en/) và tải lại. */}
+        {/* Bốn ngôn ngữ: một hàng hiện ngôn ngữ đang dùng, chạm mở danh sách (bảng con). */}
         <Field title={L.language}>
-          <Segmented label={L.language} value={LANG} onChange={switchLang} options={LANG_OPTIONS} />
+          <button
+            type="button"
+            onClick={() => setLangOpen(true)}
+            aria-haspopup="dialog"
+            className="flex h-12 w-full items-center gap-3 rounded-xl bg-muted px-3 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-brand/35"
+          >
+            <Languages className="size-5 shrink-0 text-brand" aria-hidden />
+            <span lang={HTML_LANG[LANG]} className="min-w-0 flex-1 truncate">
+              {LANG_NAMES[LANG]}
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          </button>
         </Field>
 
         <Field title={L.theme}>
@@ -118,7 +182,7 @@ export function SettingsSheet({ open, settings, onChange, onClose, placesSummary
             label={L.theme}
             value={settings.theme}
             onChange={(v) => onChange({ theme: v })}
-            options={THEME_PREFS.map((t) => ({ value: t, label: L.themeNames[t] }))}
+            options={THEME_PREFS.map((t) => ({ value: t, label: L.themeNames[t], icon: THEME_ICONS[t] }))}
           />
         </Field>
 
@@ -215,6 +279,7 @@ export function SettingsSheet({ open, settings, onChange, onClose, placesSummary
           {L.reset}
         </Button>
       </div>
+      <LanguageSheet open={langOpen} title={L.language} onClose={() => setLangOpen(false)} />
       <VehicleSheet nested open={vehicleOpen} settings={settings} onChange={onChange} onClose={() => setVehicleOpen(false)} onCar={onCar} />
       {children}
     </AppSheet>
@@ -248,5 +313,38 @@ function Field({ title, hint, children }: { title: string; hint?: string; childr
       {children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </section>
+  )
+}
+
+/**
+ * Danh sách ngôn ngữ (bảng con: ngăn kéo trên điện thoại, hộp thoại trên desktop). Tên viết bằng chính
+ * ngôn ngữ đó; chọn là áp dụng ngay — chuyển sang URL của ngôn ngữ đó (/, /en/, /zh/, /ja/) và tải lại.
+ */
+function LanguageSheet({ open, title, onClose }: { open: boolean; title: string; onClose: () => void }) {
+  return (
+    <AppSheet nested open={open} onClose={onClose} title={title} autoFocus={false}>
+      <div role="radiogroup" aria-label={title} className="mt-3 flex flex-col overflow-hidden rounded-xl bg-muted sm:mt-0">
+        {LANGS.map((l) => {
+          const selected = l === LANG
+          return (
+            <button
+              key={l}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              lang={HTML_LANG[l]}
+              onClick={() => {
+                if (selected) onClose()
+                else switchLang(l)
+              }}
+              className="flex h-12 items-center gap-3 px-3 text-left text-sm outline-none not-last:border-b not-last:border-background focus-visible:bg-background/60"
+            >
+              <span className={cn('min-w-0 flex-1 truncate', selected && 'font-semibold')}>{LANG_NAMES[l]}</span>
+              {selected && <CheckIcon className="size-4 shrink-0 text-brand" strokeWidth={3} aria-hidden />}
+            </button>
+          )
+        })}
+      </div>
+    </AppSheet>
   )
 }

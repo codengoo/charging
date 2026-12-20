@@ -9,7 +9,7 @@ import { XIcon } from "lucide-react"
 import { pick } from '@/i18n'
 
 /** Nhãn nút đóng (trang tiếng Việt từng đọc 'Close' cho trình đọc màn hình). */
-const CLOSE = pick({ vi: 'Đóng', en: 'Close' })
+const CLOSE = pick({ vi: 'Đóng', en: 'Close', zh: '关闭', ja: '閉じる' })
 
 function Dialog({
   ...props

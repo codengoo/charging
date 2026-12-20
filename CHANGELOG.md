@@ -2,6 +2,12 @@
 
 Giữ đồng bộ với `src/data/changelog.ts` (nguồn hiển thị trong app).
 
+## [0.22.0] — 2026-12-20 — Tiếng Trung & tiếng Nhật
+
+- Thêm tiếng Trung (giản thể) và tiếng Nhật: toàn bộ giao diện, thông báo lỗi, chia sẻ và nhập bằng giọng nói theo ngôn ngữ đã chọn (đường dẫn /zh/, /ja/).
+- Chọn ngôn ngữ trong Cài đặt giờ là một danh sách: Tiếng Việt, English, 中文, 日本語 — chọn là áp dụng ngay.
+- Giao diện Theo máy / Sáng / Tối có biểu tượng; ngày trong lịch sử cập nhật hiện theo ngôn ngữ.
+
 ## [0.21.0] — 2026-12-19 — Trạm dự phòng
 
 - Mỗi điểm dừng trong kế hoạch sạc kèm 2 trạm dự phòng gần đó, phòng khi tới nơi hết cổng trống — ghi rõ cách trạm chính bao xa, số cổng DC, công suất và % pin khi tới.
