@@ -46,6 +46,8 @@ export class ReviewError extends Error {
 const MSG = pick({
   vi: { network: 'Không kết nối được máy chủ, thử lại sau.', generic: 'Có lỗi xảy ra, thử lại sau.' },
   en: { network: "Couldn't reach the server, try again later.", generic: 'Something went wrong, try again later.' },
+  zh: { network: '无法连接服务器，请稍后再试。', generic: '出现错误，请稍后再试。' },
+  ja: { network: 'サーバーに接続できません。しばらくしてからお試しください。', generic: 'エラーが発生しました。しばらくしてからお試しください。' },
 })
 
 const DEVICE_KEY = 'tramsac.device'

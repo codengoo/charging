@@ -51,6 +51,24 @@ export const MSG = pick({
     noKey: 'The server has no routing service configured.',
     myLocation: 'My location',
   },
+  zh: {
+    badLink: '无法读取此 Google 地图链接。',
+    badStop: '无法定位此行程中的某个途经点。',
+    noGps: '无法获取您的位置 — 请开启定位服务后重试。',
+    noRoute: '找不到这些地点之间的路线。请检查网络连接后重试。',
+    tooFast: '请求过于频繁，请几分钟后再试。',
+    noKey: '服务器未配置路线服务。',
+    myLocation: '我的位置',
+  },
+  ja: {
+    badLink: 'この Google マップのリンクを読み取れませんでした。',
+    badStop: 'このルートの経由地の一つが見つかりませんでした。',
+    noGps: '現在地を取得できません。位置情報サービスをオンにして再度お試しください。',
+    noRoute: 'これらの地点間のルートが見つかりません。接続を確認して再度お試しください。',
+    tooFast: 'リクエストが多すぎます。数分後にもう一度お試しください。',
+    noKey: 'サーバーにルート検索サービスが設定されていません。',
+    myLocation: '現在地',
+  },
 })
 
 async function api<T>(path: string, signal: AbortSignal): Promise<T | null> {

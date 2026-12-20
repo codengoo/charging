@@ -4,7 +4,7 @@
  * đi. Firefox chưa có → `speechSupported` false, nơi dùng ẩn nút micro.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LANG } from '../i18n'
+import { LOCALE } from '../i18n'
 
 /** Phần tối thiểu của SpeechRecognition dùng ở đây (lib.dom của TS chưa chắc có kiểu này). */
 interface Recognition {
@@ -54,7 +54,7 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
       return
     }
     const r = new Ctor()
-    r.lang = LANG === 'en' ? 'en-US' : 'vi-VN'
+    r.lang = LOCALE
     r.interimResults = true
     r.continuous = false
     r.maxAlternatives = 1

@@ -3,7 +3,7 @@
  * không gọi API. Trụ tính tiền theo điện năng XUẤT RA, pin chỉ nhận được phần lớn trong đó (hao hụt
  * khi sạc) — nên kWh tính tiền = kWh vào pin ÷ CHARGE_EFFICIENCY.
  */
-import { LANG } from '../i18n'
+import { LANG, LOCALE } from '../i18n'
 import type { Vehicle } from './vehicles'
 
 /**
@@ -56,5 +56,5 @@ export function tripCosts(
 export function fmtVnd(vnd: number): string {
   const step = vnd < 1000 ? 100 : 1000
   const v = Math.max(step, Math.round(vnd / step) * step)
-  return LANG === 'en' ? `~${v.toLocaleString('en-US')} VND` : `~${v.toLocaleString('vi-VN')} đ`
+  return LANG === 'vi' ? `~${v.toLocaleString('vi-VN')} đ` : `~${v.toLocaleString(LOCALE)} VND`
 }

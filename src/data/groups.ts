@@ -56,6 +56,26 @@ const L = pick({
     hours: (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'}`,
     minutes: (n: number) => `${n} ${n === 1 ? 'minute' : 'minutes'}`,
   },
+  zh: {
+    favorite: '收藏',
+    star: '星标',
+    planned: '计划中',
+    ttl: ['永不', '6 小时', '1 天', '3 天', '1 周', '30 天'],
+    underMinute: '不到 1 分钟',
+    days: (n: number) => `${n} 天`,
+    hours: (n: number) => `${n} 小时`,
+    minutes: (n: number) => `${n} 分钟`,
+  },
+  ja: {
+    favorite: 'お気に入り',
+    star: 'スター付き',
+    planned: '予定',
+    ttl: ['しない', '6時間', '1日', '3日', '1週間', '30日'],
+    underMinute: '1分未満',
+    days: (n: number) => `${n}日`,
+    hours: (n: number) => `${n}時間`,
+    minutes: (n: number) => `${n}分`,
+  },
 })
 
 export const FAVORITE = 'favorite'

@@ -20,6 +20,18 @@ const L = pick({
     expand: 'Expand pin color legend',
     inactive: 'Maintenance / opening soon',
   },
+  zh: {
+    ac: '交流 / 未知',
+    collapse: '收起图钉颜色说明',
+    expand: '展开图钉颜色说明',
+    inactive: '维护中 / 即将开业',
+  },
+  ja: {
+    ac: '普通充電 / 不明',
+    collapse: 'ピンの色の凡例を閉じる',
+    expand: 'ピンの色の凡例を開く',
+    inactive: 'メンテナンス中 / 近日オープン',
+  },
 })
 
 const ROWS = [

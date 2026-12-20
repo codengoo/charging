@@ -86,6 +86,8 @@ export function parseLive(j: ChargingBody, at = Date.now()): LiveStatus {
 const MSG = pick({
   vi: { network: 'Không có mạng', tooFast: 'Gọi quá nhanh', timeout: 'Quá hạn chờ', busy: 'Nguồn dữ liệu đang bận', failed: 'Không lấy được số liệu' },
   en: { network: 'No connection', tooFast: 'Too many requests', timeout: 'Timed out', busy: 'Data source busy', failed: "Couldn't get data" },
+  zh: { network: '无网络连接', tooFast: '请求过于频繁', timeout: '请求超时', busy: '数据源繁忙', failed: '无法获取数据' },
+  ja: { network: 'ネットワークに接続されていません', tooFast: 'リクエストが多すぎます', timeout: 'タイムアウトしました', busy: 'データ提供元が混み合っています', failed: 'データを取得できませんでした' },
 })
 
 /** Mã lỗi "trạm không có số liệu" (404) — UI so khớp mã này, không so chữ. */

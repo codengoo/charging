@@ -57,6 +57,8 @@ const DATA_BASE = '/data'
 const LOAD_FAILED = pick({
   vi: (path: string, status: number) => `Tải ${path} thất bại: ${status}`,
   en: (path: string, status: number) => `Failed to load ${path}: ${status}`,
+  zh: (path: string, status: number) => `加载 ${path} 失败：${status}`,
+  ja: (path: string, status: number) => `${path} の読み込みに失敗しました：${status}`,
 })
 
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -209,6 +211,18 @@ export const STATUS_LABEL: Record<Exclude<StatusKind, 'active'>, string> = pick(
     out: 'Out of service',
     planned: 'Opening soon',
   },
+  zh: {
+    busy: '充电口已满',
+    maintaining: '维护中',
+    out: '已停用',
+    planned: '即将开业',
+  },
+  ja: {
+    busy: '全口使用中',
+    maintaining: 'メンテナンス中',
+    out: '休止中',
+    planned: '近日オープン',
+  },
 })
 
 /** `depot_status` của chi tiết (live, khi mở trạm) đè bản build ngày. */
@@ -241,7 +255,7 @@ export const MID_KW = 60
 export const KW_BAND_LABEL: Record<KwBand, string> = {
   hi: `≥ ${FAST_KW} kW`,
   mid: `${MID_KW}–${FAST_KW - 1} kW`,
-  low: pick({ vi: `Dưới ${MID_KW} kW`, en: `Under ${MID_KW} kW` }),
+  low: pick({ vi: `Dưới ${MID_KW} kW`, en: `Under ${MID_KW} kW`, zh: `低于 ${MID_KW} kW`, ja: `${MID_KW} kW 未満` }),
 }
 
 export function bandOf(p: StationPower | undefined): KwBand | null {
@@ -256,7 +270,7 @@ export const kwActive = (bands: KwBand[]) => bands.length > 0 && bands.length < 
 /** Nhãn gọn cho chip / mô tả: các mức liền nhau gộp thành một khoảng. */
 export function kwLabel(bands: KwBand[]): string {
   const has = (b: KwBand) => bands.includes(b)
-  if (!kwActive(bands)) return pick({ vi: 'Công suất', en: 'Power' })
+  if (!kwActive(bands)) return pick({ vi: 'Công suất', en: 'Power', zh: '功率', ja: '出力' })
   if (has('hi') && has('mid')) return `≥ ${MID_KW} kW`
   if (has('mid') && has('low')) return `< ${FAST_KW} kW`
   if (has('hi') && has('low')) return `≥ ${FAST_KW} · < ${MID_KW} kW`

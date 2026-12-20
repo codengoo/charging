@@ -53,7 +53,7 @@ export const VEHICLES: Vehicle[] = [
 export const CUSTOM_ID = 'custom'
 export const VEHICLE_IDS = [...VEHICLES.map((v) => v.id), CUSTOM_ID]
 
-const CUSTOM_NAME = pick({ vi: 'Tuỳ chỉnh', en: 'Custom' })
+const CUSTOM_NAME = pick({ vi: 'Tuỳ chỉnh', en: 'Custom', zh: '自定义', ja: 'カスタム' })
 
 /** Xe Tuỳ chỉnh: dạng NMC chung (như VF 8), đỉnh 120 kW. */
 const GENERIC_CURVE_150: Vehicle['dcCurve'] = [[0, 66], [10, 102], [20, 120], [40, 114], [50, 106], [60, 93], [70, 79], [80, 60], [90, 33], [100, 9]]

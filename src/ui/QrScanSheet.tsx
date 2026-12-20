@@ -29,6 +29,28 @@ const L = pick({
     notStation: "This isn't a station code from this app.",
     unknown: "This station isn't in the current data.",
   },
+  zh: {
+    title: '扫描充电站二维码',
+    close: '关闭',
+    hint: '将摄像头对准“充电站链接”二维码（印在充电站卡片上或从应用中分享）。',
+    starting: '正在打开摄像头…',
+    denied: '摄像头访问已被阻止。请在浏览器 / 手机设置中允许此网站使用摄像头，然后重新打开。',
+    noCamera: '此设备上未找到摄像头。',
+    failed: '无法打开摄像头 — 请重试。',
+    notStation: '这不是本应用的充电站二维码。',
+    unknown: '当前数据中没有此充电站。',
+  },
+  ja: {
+    title: '充電スポットのコードを読み取る',
+    close: '閉じる',
+    hint: '「スポットのリンク」QR コード（スポットのカードに印刷、またはアプリから共有されたもの）にカメラを向けてください。',
+    starting: 'カメラを起動中…',
+    denied: 'カメラへのアクセスがブロックされています。ブラウザ / スマートフォンの設定でこのサイトにカメラを許可してから開き直してください。',
+    noCamera: 'この端末にカメラが見つかりません。',
+    failed: 'カメラを起動できませんでした。もう一度お試しください。',
+    notStation: 'このアプリの充電スポットのコードではありません。',
+    unknown: 'この充電スポットは現在のデータにありません。',
+  },
 })
 
 type Status = 'starting' | 'scanning' | 'denied' | 'noCamera' | 'failed'

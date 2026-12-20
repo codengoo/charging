@@ -11,6 +11,22 @@ export interface ChangelogEntry {
 /** Lịch sử phiên bản. Mục mới nhất để đầu mảng. Giữ đồng bộ với CHANGELOG.md. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.22.0',
+    date: '2026-12-20',
+    title: 'Tiếng Trung & tiếng Nhật',
+    changes: [
+      "Thêm tiếng Trung (giản thể) và tiếng Nhật: toàn bộ giao diện, thông báo lỗi, chia sẻ và nhập bằng giọng nói theo ngôn ngữ đã chọn (đường dẫn /zh/, /ja/).",
+      "Chọn ngôn ngữ trong Cài đặt giờ là một danh sách: Tiếng Việt, English, 中文, 日本語 — chọn là áp dụng ngay.",
+      "Giao diện Theo máy / Sáng / Tối có biểu tượng; ngày trong lịch sử cập nhật hiện theo ngôn ngữ.",
+    ],
+    titleEn: 'Chinese & Japanese',
+    changesEn: [
+      "Added Simplified Chinese and Japanese: the whole interface, error messages, sharing and voice input follow the chosen language (/zh/, /ja/ links).",
+      "The language choice in Settings is now a list: Tiếng Việt, English, 中文, 日本語 — picking one applies it right away.",
+      "System / Light / Dark appearance options have icons; changelog dates are shown in your language.",
+    ],
+  },
+  {
     version: '0.21.0',
     date: '2026-12-19',
     title: 'Trạm dự phòng',

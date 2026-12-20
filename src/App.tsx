@@ -68,6 +68,16 @@ const T = tr({
     loading: 'Loading charging station map…',
     whatsNew: "What's new",
   },
+  zh: {
+    loadError: '无法加载充电站数据。',
+    loading: '正在加载充电站地图…',
+    whatsNew: '新功能',
+  },
+  ja: {
+    loadError: '充電スポットのデータを読み込めませんでした。',
+    loading: '充電スポットマップを読み込み中…',
+    whatsNew: '新機能',
+  },
 })
 
 /** Lần mở bảng "Gần tôi": điểm gốc chụp lúc bấm, kèm nguồn (GPS hay tâm bản đồ). */

@@ -10,6 +10,8 @@ import { parseStationId, readTripLink, stationPath, tripPath } from '../lib/stat
 const T = tr({
   vi: { stationTitle: (name: string) => `${name} — Trạm sạc VinFast` },
   en: { stationTitle: (name: string) => `${name} — VinFast charging station` },
+  zh: { stationTitle: (name: string) => `${name} — VinFast 充电站` },
+  ja: { stationTitle: (name: string) => `${name} — VinFast 充電スポット` },
 })
 
 const DEFAULT_TITLE = document.title

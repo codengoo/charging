@@ -33,6 +33,30 @@ const L = pick({
     backup: (name: string, km: number, delta: number) =>
       `Backup: ${name} (km ${km}, ${delta === 0 ? 'level with the main stop' : delta > 0 ? `${delta} km after` : `${-delta} km before`})`,
   },
+  zh: {
+    title: (route: string) => `充电计划：${route}`,
+    head: (n: number) => `${n} 次充电停靠`,
+    noStop: '无需中途充电',
+    stuck: (km: number) => `第 ${km} 公里后快充站不足`,
+    allStops: '途经主要停靠点的导航：',
+    stop: (n: number, km: number, name: string) => `停靠点 ${n} · 第 ${km} 公里 — ${name}`,
+    ports: (kw: string, n: number) => `${kw} kW · ${n} 个直流充电口`,
+    chargeTo: (p: number) => ` · 充至 ${p}%`,
+    backup: (name: string, km: number, delta: number) =>
+      `备选：${name}（第 ${km} 公里，${delta === 0 ? '与主停靠点同处' : delta > 0 ? `之后 ${delta} 公里` : `之前 ${-delta} 公里`}）`,
+  },
+  ja: {
+    title: (route: string) => `充電計画：${route}`,
+    head: (n: number) => `充電 ${n} 回`,
+    noStop: '途中の充電は不要です',
+    stuck: (km: number) => `${km} km地点以降は急速充電器が足りません`,
+    allStops: '主な充電地点を経由するルート：',
+    stop: (n: number, km: number, name: string) => `充電地点 ${n} · ${km} km地点 — ${name}`,
+    ports: (kw: string, n: number) => `${kw} kW · 急速充電口 ${n} 口`,
+    chargeTo: (p: number) => ` · ${p}% まで充電`,
+    backup: (name: string, km: number, delta: number) =>
+      `予備：${name}（${km} km地点、${delta === 0 ? 'メインの充電地点と同じ位置' : delta > 0 ? `${delta} km 先` : `${-delta} km 手前`}）`,
+  },
 })
 
 /** Số cổng DC nhanh của một điểm dừng — nơi gọi tra từ dữ liệu cổng. */
